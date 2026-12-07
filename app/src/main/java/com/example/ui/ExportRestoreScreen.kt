@@ -835,9 +835,9 @@ fun ExportRestoreScreen(
 
         // Section 1: Excel Database Backup & Restore
         SettingActionCard(
-            title = if (isHindi) "1. एक्सेल बैकअप व रिस्टोर (Excel Backup & Restore)" else "1. Excel Backup & Restore (.csv)",
+            title = if (isHindi) "1. एक्सेल बॅकअप व रिस्टोर (.csv)" else "1. Excel Backup & Restore (.csv)",
             description = if (isHindi)
-                "Microsoft Excel व Google Sheets में खुलने वाली संपूर्ण स्प्रेडशीट (.csv) एक्सपोर्ट करें, या कंप्यूटर/फोन पर तैयार Excel फ़ाइल से ग्राहकों और मीटर रीडिंग्स को सीधे रिस्टोर करें।"
+                "Microsoft Excel व Google Sheets मध्ये उघडणारी संपूर्ण स्प्रेडशीट (.csv) एक्सपोर्ट करा, किंवा तयार Excel फाइलमधून ग्राहक व मीटर रीडिंग थेट रिस्टोर करा."
             else
                 "Export complete database to Excel-compatible CSV spreadsheet, or restore/import customers and readings directly from an Excel file.",
             icon = Icons.Default.TableChart,
@@ -860,7 +860,7 @@ fun ExportRestoreScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isHindi) "Excel बैकअप एक्सपोर्ट करें (.csv)" else "Export Excel Backup (.csv)",
+                        text = if (isHindi) "Excel बॅकअप एक्सपोर्ट करा (.csv)" else "Export Excel Backup (.csv)",
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -880,7 +880,7 @@ fun ExportRestoreScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isHindi) "Excel फ़ाइल से रिस्टोर करें (Import Excel)" else "Restore / Import from Excel File",
+                        text = if (isHindi) "Excel फाइलमधून रिस्टोर करा" else "Restore / Import from Excel File",
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -889,9 +889,9 @@ fun ExportRestoreScreen(
 
         // Section 2: Full Database Backup (JSON)
         SettingActionCard(
-            title = if (isHindi) "2. संपूर्ण JSON बैकअप (JSON Full Backup)" else "2. Full JSON Backup & Restore",
+            title = if (isHindi) "2. संपूर्ण JSON बॅकअप व रिस्टोर" else "2. Full JSON Backup & Restore",
             description = if (isHindi)
-                "सभी ग्राहकों और मीटर रीडिंग्स का बैकअप पोर्टेबल JSON फ़ाइल में बनाएं या पहले से सहेजी JSON फ़ाइल से रिस्टोर करें।"
+                "सर्व ग्राहक आणि मीटर रीडिंगचा बॅकअप पोर्टेबल JSON फाइलमध्ये तयार करा किंवा जतन केलेल्या JSON फाइलमधून रिस्टोर करा."
             else
                 "Export complete database into a portable JSON backup file, or restore from previously saved JSON.",
             icon = Icons.Default.CloudDownload,
@@ -946,9 +946,9 @@ fun ExportRestoreScreen(
 
         // Section 3: Date-Wise Reports (PDF & Excel) Hub
         SettingActionCard(
-            title = if (isHindi) "3. डेट-वार रिपोर्ट (Date-Wise PDF & Excel)" else "3. Date-Wise Reports (PDF & Excel)",
+            title = if (isHindi) "3. तारखेनुसार रिपोर्ट (PDF व Excel)" else "3. Date-Wise Reports (PDF & Excel)",
             description = if (isHindi)
-                "तारीख के अनुसार (आज, 7 दिन, इस माह, या कस्टम फ्रॉम-टू डेट) औपचारिक A4 PDF और Excel स्प्रेडशीट बनाएं।"
+                "तारखेनुसार (आज, ७ दिवस, हा महिना किंवा निवडलेल्या तारखांनुसार) A4 PDF आणि Excel स्प्रेडशीट तयार करा."
             else
                 "Export formatted A4 PDF statements and Microsoft Excel compatible CSV files filtered by date range.",
             icon = Icons.Default.DateRange,

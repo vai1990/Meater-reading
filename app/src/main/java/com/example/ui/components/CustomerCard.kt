@@ -173,7 +173,7 @@ fun CustomerCard(
                         val caDisplay = if (customer.consumerNumber.isNotBlank()) customer.consumerNumber else "N/A"
                         InfoPill(
                             icon = Icons.Default.Tag,
-                            label = if (isHindi) "CA / खाता" else "Account No",
+                            label = if (isHindi) "ग्राहक क्र." else "Account No",
                             value = caDisplay,
                             modifier = Modifier.weight(1f)
                         )

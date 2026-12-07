@@ -91,7 +91,7 @@ fun CustomerListDialog(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (isHindi) "नया" else "New", fontSize = 12.sp)
+                    Text(if (isHindi) "नवीन" else "New", fontSize = 12.sp)
                 }
             }
         },
@@ -104,7 +104,7 @@ fun CustomerListDialog(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text(if (isHindi) "ग्राहक नाम या मीटर नं. खोजें..." else "Search name or meter no...") },
+                    placeholder = { Text(if (isHindi) "ग्राहकाचे नाव किंवा मीटर क्र. शोधा..." else "Search name or meter no...") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("search_customer_input"),
@@ -121,7 +121,7 @@ fun CustomerListDialog(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = if (isHindi) "कोई ग्राहक नहीं मिला" else "No customers found",
+                            text = if (isHindi) "कोणताही ग्राहक सापडला नाही" else "No customers found",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -223,7 +223,7 @@ fun CustomerListDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_customer_list_button")
             ) {
-                Text(if (isHindi) "बंद करें (Close)" else "Close")
+                Text(if (isHindi) "बंद करा" else "Close")
             }
         }
     )

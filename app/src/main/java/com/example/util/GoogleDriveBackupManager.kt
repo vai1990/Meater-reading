@@ -15,10 +15,10 @@ import java.util.Date
 import java.util.Locale
 
 enum class DriveBackupFrequency(val labelEn: String, val labelHi: String) {
-    AFTER_READING("After Every Reading", "प्रत्येक रिडिंग नंतर (Auto)"),
-    DAILY("Daily (दैनिक)", "दररोज (Daily)"),
-    WEEKLY("Weekly (साप्ताहिक)", "साप्ताहिक (Weekly)"),
-    MANUAL("Manual Only", "फक्त मॅन्युअल (Manual)")
+    AFTER_READING("After Every Reading", "प्रत्येक रीडिंगनंतर"),
+    DAILY("Daily", "दररोज"),
+    WEEKLY("Weekly", "साप्ताहिक"),
+    MANUAL("Manual Only", "फक्त मॅन्युअल")
 }
 
 data class DriveBackupConfig(
@@ -51,6 +51,14 @@ class GoogleDriveBackupManager(private val appContext: Context) {
 
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences("google_drive_backup_prefs", Context.MODE_PRIVATE)
+
+    fun isMarathiLanguage(): Boolean {
+        return prefs.getBoolean("app_language_is_marathi", true)
+    }
+
+    fun setMarathiLanguage(isMarathi: Boolean) {
+        prefs.edit().putBoolean("app_language_is_marathi", isMarathi).apply()
+    }
 
     fun getDeletedCustomerNames(): Set<String> {
         val raw = prefs.getStringSet("deleted_customer_names_v1", emptySet()) ?: emptySet()

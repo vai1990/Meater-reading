@@ -48,9 +48,9 @@ import java.util.Date
 import java.util.Locale
 
 enum class DateFilter(val labelEn: String, val labelHi: String) {
-    ALL("All Time", "सभी"),
-    THIS_MONTH("This Month", "इस माह"),
-    LAST_7_DAYS("Last 7 Days", "पिछले 7 दिन")
+    ALL("All Time", "सर्व"),
+    THIS_MONTH("This Month", "हा महिना"),
+    LAST_7_DAYS("Last 7 Days", "मागील ७ दिवस")
 }
 
 data class MeterUiState(
@@ -107,6 +107,7 @@ class MeterViewModel(
 
     private val _uiState = MutableStateFlow(
         MeterUiState(
+            isHindi = driveManager.isMarathiLanguage(),
             driveConfig = driveManager.getConfig(),
             driveSnapshots = driveManager.getAvailableDriveSnapshots()
         )
@@ -1139,7 +1140,9 @@ class MeterViewModel(
     }
 
     fun toggleLanguage() {
-        _uiState.update { it.copy(isHindi = !it.isHindi) }
+        val nextMarathi = !_uiState.value.isHindi
+        driveManager.setMarathiLanguage(nextMarathi)
+        _uiState.update { it.copy(isHindi = nextMarathi) }
     }
 
     // Input Screen & Dialog controls
@@ -1259,15 +1262,20 @@ class MeterViewModel(
 
             driveManager.unmarkCustomerDeleted(customer.name)
 
+            val isMr = _uiState.value.isHindi
             val savedCustomer = if (existingId == 0L) {
                 val newId = repository.insertCustomer(customer)
                 val inserted = customer.copy(id = newId)
                 selectCustomer(inserted)
-                _uiState.update { it.copy(statusMessage = "ग्राहक सफलतापूर्वक सेव किया गया (Customer Saved)") }
+                _uiState.update {
+                    it.copy(statusMessage = if (isMr) "ग्राहक यशस्वीरित्या जतन केला" else "Customer saved successfully")
+                }
                 inserted
             } else {
                 repository.updateCustomer(customer)
-                _uiState.update { it.copy(statusMessage = "ग्राहक विवरण अपडेट किया गया (Customer Updated)") }
+                _uiState.update {
+                    it.copy(statusMessage = if (isMr) "ग्राहकाची माहिती अपडेट केली" else "Customer profile updated")
+                }
                 customer
             }
             closeCustomerDialog()
@@ -1454,8 +1462,9 @@ class MeterViewModel(
     ) {
         val customer = _uiState.value.selectedCustomer ?: return
         val list = readingsToExport ?: getFilteredReadings()
+        val isMr = _uiState.value.isHindi
         if (list.isEmpty()) {
-            _uiState.update { it.copy(statusMessage = "एक्सपोर्ट के लिए कोई रीडिंग उपलब्ध नहीं है (No readings to export)") }
+            _uiState.update { it.copy(statusMessage = if (isMr) "एक्सपोर्टसाठी कोणतेही रीडिंग उपलब्ध नाही" else "No readings available to export") }
             return
         }
 
@@ -1472,7 +1481,7 @@ class MeterViewModel(
                 mimeType = "application/pdf",
                 title = "Share Meter Reading PDF Report"
             )
-            _uiState.update { it.copy(showExportDialog = false, statusMessage = "PDF रिपोर्ट जनरेट हो गई (PDF Report Generated)") }
+            _uiState.update { it.copy(showExportDialog = false, statusMessage = if (isMr) "PDF रिपोर्ट तयार झाला" else "PDF report generated") }
         } catch (e: Exception) {
             e.printStackTrace()
             _uiState.update { it.copy(statusMessage = "PDF Export Error: ${e.message}") }
@@ -1486,8 +1495,9 @@ class MeterViewModel(
     ) {
         val customer = _uiState.value.selectedCustomer ?: return
         val list = readingsToExport ?: getFilteredReadings()
+        val isMr = _uiState.value.isHindi
         if (list.isEmpty()) {
-            _uiState.update { it.copy(statusMessage = "एक्सपोर्ट के लिए कोई रीडिंग उपलब्ध नहीं है (No readings to export)") }
+            _uiState.update { it.copy(statusMessage = if (isMr) "एक्सपोर्टसाठी कोणतेही रीडिंग उपलब्ध नाही" else "No readings available to export") }
             return
         }
 
@@ -1504,7 +1514,7 @@ class MeterViewModel(
                 mimeType = "text/csv",
                 title = "Share Meter Reading Excel (CSV)"
             )
-            _uiState.update { it.copy(showExportDialog = false, statusMessage = "Excel/CSV रिपोर्ट जनरेट हो गई (Excel Report Generated)") }
+            _uiState.update { it.copy(showExportDialog = false, statusMessage = if (isMr) "Excel/CSV रिपोर्ट तयार झाला" else "Excel/CSV report generated") }
         } catch (e: Exception) {
             e.printStackTrace()
             _uiState.update { it.copy(statusMessage = "Excel Export Error: ${e.message}") }
@@ -1515,11 +1525,12 @@ class MeterViewModel(
 
     fun exportFullBackup(context: Context) {
         viewModelScope.launch {
+            val isMr = _uiState.value.isHindi
             try {
                 val customers = repository.getAllCustomersList()
                 val readings = repository.getAllReadingsList()
                 if (customers.isEmpty() && readings.isEmpty()) {
-                    _uiState.update { it.copy(statusMessage = "बैकअप के लिए कोई डेटा नहीं है (No data to backup)") }
+                    _uiState.update { it.copy(statusMessage = if (isMr) "बॅकअपसाठी कोणताही डेटा नाही" else "No data available to backup") }
                     return@launch
                 }
 
@@ -1532,7 +1543,7 @@ class MeterViewModel(
                     mimeType = "application/json",
                     title = "Share MeterRead Full Backup (JSON)"
                 )
-                _uiState.update { it.copy(statusMessage = "संपूर्ण बैकअप फ़ाइल तैयार है (Full JSON Backup Created)") }
+                _uiState.update { it.copy(statusMessage = if (isMr) "संपूर्ण JSON बॅकअप फाइल तयार आहे" else "Full JSON backup created") }
             } catch (e: Exception) {
                 e.printStackTrace()
                 _uiState.update { it.copy(statusMessage = "Backup Failed: ${e.message}") }
@@ -1542,11 +1553,12 @@ class MeterViewModel(
 
     fun exportExcelFullBackup(context: Context) {
         viewModelScope.launch {
+            val isMr = _uiState.value.isHindi
             try {
                 val customers = repository.getAllCustomersList()
                 val readings = repository.getAllReadingsList()
                 if (customers.isEmpty() && readings.isEmpty()) {
-                    _uiState.update { it.copy(statusMessage = "बैकअप के लिए कोई डेटा नहीं है (No data to export)") }
+                    _uiState.update { it.copy(statusMessage = if (isMr) "बॅकअपसाठी कोणताही डेटा नाही" else "No data available to export") }
                     return@launch
                 }
 
@@ -1557,7 +1569,7 @@ class MeterViewModel(
                     mimeType = "text/comma-separated-values",
                     title = "Share MeterRead Full Database Excel Sheet"
                 )
-                _uiState.update { it.copy(statusMessage = "Excel बैकअप स्प्रेडशीट सफलतापूर्वक तैयार (Excel Backup Created)") }
+                _uiState.update { it.copy(statusMessage = if (isMr) "Excel बॅकअप फाइल यशस्वीरित्या तयार झाली" else "Excel backup created successfully") }
             } catch (e: Exception) {
                 e.printStackTrace()
                 _uiState.update { it.copy(statusMessage = "Excel Export Error: ${e.message}") }
@@ -1595,7 +1607,10 @@ class MeterViewModel(
                         )
                     }
                 } catch (e2: Exception) {
-                    _uiState.update { it.copy(statusMessage = "अमान्य बैकअप फ़ाइल (Invalid File): ${e.message ?: e2.message}") }
+                    val isMr = _uiState.value.isHindi
+                    _uiState.update {
+                        it.copy(statusMessage = if (isMr) "अवैध बॅकअप फाइल: ${e.message ?: e2.message}" else "Invalid backup file: ${e.message ?: e2.message}")
+                    }
                 }
             }
         }
@@ -1603,6 +1618,7 @@ class MeterViewModel(
 
     fun executeRestore(replaceExisting: Boolean) {
         val parsed = _uiState.value.pendingRestoreData ?: return
+        val isMr = _uiState.value.isHindi
         viewModelScope.launch {
             try {
                 readingsJob?.cancel()
@@ -1629,7 +1645,7 @@ class MeterViewModel(
                         latestReading = null,
                         showRestoreConfirmDialog = false,
                         pendingRestoreData = null,
-                        statusMessage = "डेटा सफलतापूर्वक रिस्टोर हो गया ($custCount ग्राहक, $readCount रीडिंग)"
+                        statusMessage = if (isMr) "डेटा यशस्वीरित्या रिस्टोर झाला ($custCount ग्राहक, $readCount रीडिंग)" else "Data restored successfully ($custCount customers, $readCount readings)"
                     )
                 }
                 if (nextSelected != null) {

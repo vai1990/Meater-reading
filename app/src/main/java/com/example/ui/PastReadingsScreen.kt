@@ -108,7 +108,7 @@ fun PastReadingsScreen(
                 ExtendedFloatingActionButton(
                     onClick = { viewModel.openInputScreen() },
                     icon = { Icon(Icons.Default.Add, contentDescription = "Add") },
-                    text = { Text(if (isHindi) "नई रिडिंग दर्ज करें" else "नवीन रिडिंग नोंदवा", fontWeight = FontWeight.Bold) },
+                    text = { Text(if (isHindi) "नवीन रीडिंग नोंदवा" else "Log Reading", fontWeight = FontWeight.Bold) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("past_readings_add_fab")
@@ -176,13 +176,13 @@ fun PastReadingsScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = if (isHindi) "मागील मीटर रिडिंग्स इतिहास" else "मागील मीटर रिडिंग्स (Past Readings)",
+                                        text = if (isHindi) "मागील मीटर रीडिंग इतिहास" else "Past Meter Readings",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Room डेटाबेसमधून तारीख उतरत्या क्रमाने (Date Descending)",
+                                        text = if (isHindi) "तारखेनुसार उतरत्या क्रमाने (नवीन आधी)" else "Sorted by date descending (newest first)",
                                         style = MaterialTheme.typography.bodySmall,
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -197,7 +197,7 @@ fun PastReadingsScreen(
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "${readingsList.size} नोंदी",
+                                    text = if (isHindi) "${readingsList.size} नोंदी" else "${readingsList.size} Logs",
                                     color = MaterialTheme.colorScheme.onPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -368,7 +368,7 @@ fun PastReadingsScreen(
                         OutlinedTextField(
                             value = uiState.searchQuery,
                             onValueChange = { viewModel.setSearchQuery(it) },
-                            placeholder = { Text("तारीख, kWh रिडिंग किंवा शेरा शोधा...") },
+                            placeholder = { Text(if (isHindi) "तारीख, kWh रीडिंग किंवा शेरा शोधा..." else "Search date, kWh or remark...") },
                             leadingIcon = {
                                 Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
                             },
@@ -437,13 +437,13 @@ fun PastReadingsScreen(
                                 )
                             }
                             Text(
-                                text = "कोणतीही मागील मीटर रिडिंग सापडली नाही",
+                                text = if (isHindi) "कोणतीही मागील मीटर रीडिंग सापडली नाही" else "No Past Readings Found",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "डेटाबेसमधून शोधताना निवडलेल्या फिल्टरनुसार कोणतीही नोंद उपलब्ध नाही.",
+                                text = if (isHindi) "निवडलेल्या फिल्टरनुसार कोणतीही नोंद उपलब्ध नाही." else "No readings match the selected date filter or search query.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -454,7 +454,7 @@ fun PastReadingsScreen(
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("+ नवीन रिडिंग नोंदवा")
+                                Text(if (isHindi) "+ नवीन रीडिंग नोंदवा" else "+ Log Reading")
                             }
                         }
                     }
@@ -481,13 +481,14 @@ fun PastReadingsScreen(
             onDismissRequest = { readingToDelete = null },
             title = {
                 Text(
-                    text = if (isHindi) "रिडिंग हटवायची आहे का?" else "Delete Meter Reading?",
+                    text = if (isHindi) "रीडिंग काढून टाकायचे आहे का?" else "Delete Meter Reading?",
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "${toDelete.readingDate} ची रिडिंग (${toDelete.kwh} kWh) डेटाबेसमधून कायमची काढून टाकली जाईल."
+                    text = if (isHindi) "${toDelete.readingDate} चे रीडिंग (${toDelete.kwh} kWh) कायमचे काढून टाकले जाईल."
+                           else "Reading from ${toDelete.readingDate} (${toDelete.kwh} kWh) will be permanently deleted."
                 )
             },
             confirmButton = {

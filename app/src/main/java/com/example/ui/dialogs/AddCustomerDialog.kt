@@ -70,9 +70,9 @@ fun AddCustomerDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (customerToEdit != null) {
-                        if (isHindi) "ग्राहक विवरण एडिट करें" else "Edit Customer Profile"
+                        if (isHindi) "ग्राहक माहिती संपादन" else "Edit Customer Profile"
                     } else {
-                        if (isHindi) "नया ग्राहक जोड़ें (Add Customer)" else "Add New Customer"
+                        if (isHindi) "नवीन ग्राहक जोडा" else "Add New Customer"
                     },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
@@ -93,8 +93,8 @@ fun AddCustomerDialog(
                         name = it
                         errorMessage = null
                     },
-                    label = { Text(if (isHindi) "ग्राहक का नाम (Customer Name) *" else "Customer Name *") },
-                    placeholder = { Text("उदा. मेसर्स शर्मा इंडस्ट्रीज") },
+                    label = { Text(if (isHindi) "ग्राहकाचे नाव *" else "Customer Name *") },
+                    placeholder = { Text(if (isHindi) "उदा. मेसर्स शर्मा इंडस्ट्रीज" else "e.g. Sharma Industries") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("customer_name_input"),
@@ -108,8 +108,8 @@ fun AddCustomerDialog(
                         address = it
                         errorMessage = null
                     },
-                    label = { Text(if (isHindi) "ग्राहक का पता (Customer Address) *" else "Customer Address *") },
-                    placeholder = { Text("उदा. प्लॉट नं 12, एमआईडीसी, पुणे") },
+                    label = { Text(if (isHindi) "ग्राहकाचा पत्ता *" else "Customer Address *") },
+                    placeholder = { Text(if (isHindi) "उदा. प्लॉट क्र. १२, एमआयडीसी, पुणे" else "e.g. Plot 12, MIDC, Pune") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("customer_address_input"),
@@ -123,8 +123,8 @@ fun AddCustomerDialog(
                         meterNumber = it
                         errorMessage = null
                     },
-                    label = { Text(if (isHindi) "मीटर नंबर (Meter No.) *" else "Meter Number *") },
-                    placeholder = { Text("उदा. MTR-98234") },
+                    label = { Text(if (isHindi) "मीटर क्रमांक *" else "Meter Number *") },
+                    placeholder = { Text(if (isHindi) "उदा. MTR-98234" else "e.g. MTR-98234") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("customer_meter_number_input"),
@@ -135,8 +135,8 @@ fun AddCustomerDialog(
                 OutlinedTextField(
                     value = consumerNumber,
                     onValueChange = { consumerNumber = it },
-                    label = { Text(if (isHindi) "उपभोक्ता संख्या (CA / Account No.)" else "Consumer / CA No.") },
-                    placeholder = { Text("उदा. 100239482") },
+                    label = { Text(if (isHindi) "ग्राहक क्रमांक (CA / Account No.)" else "Consumer / CA No.") },
+                    placeholder = { Text(if (isHindi) "उदा. 100239482" else "e.g. 100239482") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("customer_ca_number_input"),
@@ -147,7 +147,7 @@ fun AddCustomerDialog(
                 OutlinedTextField(
                     value = phoneNumber,
                     onValueChange = { phoneNumber = it },
-                    label = { Text(if (isHindi) "मोबाइल नंबर (Mobile No.)" else "Mobile Number") },
+                    label = { Text(if (isHindi) "मोबाईल नंबर" else "Mobile Number") },
                     placeholder = { Text("+91 98765 00000") },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -159,7 +159,7 @@ fun AddCustomerDialog(
                 OutlinedTextField(
                     value = connectionType,
                     onValueChange = { connectionType = it },
-                    label = { Text(if (isHindi) "कनेक्शन प्रकार (Connection Type)" else "Connection Type") },
+                    label = { Text(if (isHindi) "कनेक्शन प्रकार" else "Connection Type") },
                     placeholder = { Text("3-Phase Industrial / LT Commercial / HT") },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -170,8 +170,8 @@ fun AddCustomerDialog(
                 OutlinedTextField(
                     value = sanctionedLoad,
                     onValueChange = { sanctionedLoad = it },
-                    label = { Text(if (isHindi) "स्वीकृत भार (Sanctioned Load)" else "Sanctioned Load (e.g. 50 kW)") },
-                    placeholder = { Text("उदा. 50 kW / 80 kVA") },
+                    label = { Text(if (isHindi) "मंजूर लोड (Sanctioned Load)" else "Sanctioned Load (e.g. 50 kW)") },
+                    placeholder = { Text(if (isHindi) "उदा. 50 kW / 80 kVA" else "e.g. 50 kW / 80 kVA") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("customer_load_input"),
@@ -191,15 +191,15 @@ fun AddCustomerDialog(
             Button(
                 onClick = {
                     if (name.isBlank()) {
-                        errorMessage = if (isHindi) "कृपया ग्राहक का नाम दर्ज करें" else "Please enter customer name"
+                        errorMessage = if (isHindi) "कृपया ग्राहकाचे नाव टाका" else "Please enter customer name"
                         return@Button
                     }
                     if (address.isBlank()) {
-                        errorMessage = if (isHindi) "कृपया ग्राहक का पता दर्ज करें" else "Please enter customer address"
+                        errorMessage = if (isHindi) "कृपया ग्राहकाचा पत्ता टाका" else "Please enter customer address"
                         return@Button
                     }
                     if (meterNumber.isBlank()) {
-                        errorMessage = if (isHindi) "कृपया मीटर नंबर दर्ज करें" else "Please enter meter number"
+                        errorMessage = if (isHindi) "कृपया मीटर क्रमांक टाका" else "Please enter meter number"
                         return@Button
                     }
 
@@ -216,7 +216,7 @@ fun AddCustomerDialog(
                 },
                 modifier = Modifier.testTag("save_customer_button")
             ) {
-                Text(if (isHindi) "सेव करें (Save)" else "Save Customer")
+                Text(if (isHindi) "जतन करा" else "Save Customer")
             }
         },
         dismissButton = {
@@ -224,7 +224,7 @@ fun AddCustomerDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_customer_button")
             ) {
-                Text(if (isHindi) "रद्द करें" else "Cancel")
+                Text(if (isHindi) "रद्द करा" else "Cancel")
             }
         }
     )

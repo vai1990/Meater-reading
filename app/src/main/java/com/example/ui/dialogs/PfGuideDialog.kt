@@ -57,7 +57,7 @@ fun PfGuideDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (isHindi) "पावर फैक्टर गाइड (Power Factor Guide)" else "Power Factor & Tariff Guide",
+                    text = if (isHindi) "पॉवर फॅक्टर मार्गदर्शिका" else "Power Factor & Tariff Guide",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -82,7 +82,7 @@ fun PfGuideDialog(
                 ) {
                     Column {
                         Text(
-                            text = if (isHindi) "कैलकुलेशन सूत्र (Formulas):" else "Calculations:",
+                            text = if (isHindi) "कॅल्क्युलेशन सूत्रे:" else "Calculations:",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -100,12 +100,12 @@ fun PfGuideDialog(
                             fontSize = 12.sp
                         )
                         Text(
-                            text = "• Active Energy = kWh (सक्रिय ऊर्जा - वास्तविक कार्य)",
+                            text = if (isHindi) "• Active Energy = kWh (सक्रिय ऊर्जा)" else "• Active Energy = kWh (Real Power)",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "• Reactive Energy = kVArh (चुंबकीय ऊर्जा - मोटर्स/ट्रांसफार्मर)",
+                            text = if (isHindi) "• Reactive Energy = kVArh (मोटर्स / ट्रान्सफॉर्मर)" else "• Reactive Energy = kVArh (Motors / Transformers)",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -114,9 +114,9 @@ fun PfGuideDialog(
 
                 // Tier 1: Excellent (Incentive)
                 GuideTierCard(
-                    title = "PF \u2265 0.95 - उत्कृष्ट (Incentive Range)",
+                    title = if (isHindi) "PF \u2265 0.95 — उत्कृष्ट (इन्सेंटिव्ह झोन)" else "PF \u2265 0.95 — Excellent (Incentive)",
                     desc = if (isHindi)
-                        "बिजली वितरण कंपनी (DISCOM) द्वारा मासिक बिल पर 0.5% से 2% तक इंसेंटिव / रिबेट छूट दी जाती है।"
+                        "वीज वितरण कंपनीकडून (DISCOM) मासिक बिलावर ०.५% ते २% पर्यंत इन्सेंटिव्ह / सूट मिळते."
                     else
                         "Eligible for DISCOM power factor rebate/incentive on monthly energy charges.",
                     color = PowerFactorGood,
@@ -125,9 +125,9 @@ fun PfGuideDialog(
 
                 // Tier 2: Fair
                 GuideTierCard(
-                    title = "PF 0.85 - 0.94 - सामान्य (Fair)",
+                    title = if (isHindi) "PF 0.85 - 0.94 — समाधानकारक" else "PF 0.85 - 0.94 — Fair",
                     desc = if (isHindi)
-                        "सामान्य परिचालन स्थिति। कोई पेनल्टी नहीं लगती, परंतु 0.95 तक सुधार करने पर बिल में बचत होगी।"
+                        "सामान्य स्थिती. कोणताही दंड लागत नाही, परंतु ०.९५ पर्यंत सुधारणा केल्यास बिलात बचत होते."
                     else
                         "Standard operating range. No penalties, but optimizing towards 0.95 unlocks bill rebates.",
                     color = PowerFactorWarning,
@@ -136,9 +136,9 @@ fun PfGuideDialog(
 
                 // Tier 3: Penalty
                 GuideTierCard(
-                    title = "PF < 0.85 - पेनल्टी अलर्ट (Penalty Warning!)",
+                    title = if (isHindi) "PF < 0.85 — दंड इशारा (Penalty!)" else "PF < 0.85 — Penalty Warning!",
                     desc = if (isHindi)
-                        "चेतावनी! DISCOM द्वारा लो पावर फैक्टर सरचार्ज (Low PF Penalty) लगाया जाता है। तुरंत APFC पैनल या कैपेसिटर बैंक चालू करें।"
+                        "इशारा! कमी पॉवर फॅक्टरमुळे DISCOM कडून दंड (Low PF Penalty) आकारला जातो. त्वरित APFC पॅनेल किंवा कॅपॅसिटर बँक तपासा."
                     else
                         "Danger! Heavy DISCOM low power factor surcharge applied. Service APFC panel or turn on capacitor banks.",
                     color = PowerFactorPenalty,
@@ -151,7 +151,7 @@ fun PfGuideDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_pf_guide_button")
             ) {
-                Text(if (isHindi) "समजले (Close)" else "Got it")
+                Text(if (isHindi) "समजले" else "Got it")
             }
         },
         dismissButton = {
@@ -168,7 +168,7 @@ fun PfGuideDialog(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("kVAr कॅल्क्युलेटर", fontSize = 12.sp)
+                Text(if (isHindi) "kVAr कॅल्क्युलेटर" else "kVAr Calculator", fontSize = 12.sp)
             }
         }
     )

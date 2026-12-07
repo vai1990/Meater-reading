@@ -15,28 +15,32 @@ enum class PfRating(
     val labelHi: String,
     val labelMr: String,
     val color: Color,
-    val advice: String
+    val advice: String,
+    val adviceEn: String
 ) {
     EXCELLENT(
         "Excellent (>= 0.95)",
-        "उत्कृष्ट (इंसेंटिव योग्य)",
+        "उत्कृष्ट (इन्सेंटिव्ह पात्र >= 0.95)",
         "उत्कृष्ट (इन्सेंटिव्ह पात्र >= 0.95)",
         PowerFactorGood,
-        "DISCOM बिजली बिल में प्रोत्साहन/छूट (Incentive) मिलेगी। कैपेसिटर बैंक सही कार्य कर रहा है।"
+        "DISCOM वीज बिलामध्ये इन्सेंटिव्ह (सूट) मिळेल. कॅपॅसिटर बँक योग्य प्रकारे काम करत आहे.",
+        "Eligible for DISCOM power factor incentive. Your capacitor bank is working optimally."
     ),
     FAIR(
         "Fair (0.85 - 0.94)",
-        "संतोषजनक (सुधार आवश्यक)",
+        "समाधानकारक (सुधारणा आवश्यक)",
         "समाधानकारक (सुधारणा आवश्यक 0.85 - 0.94)",
         PowerFactorWarning,
-        "पावर फैक्टर सामान्य है, परंतु पेनल्टी से बचने और 0.95+ इंसेंटिव के लिए APFC या कैपेसिटर चालू रखें।"
+        "पॉवर फॅक्टर सामान्य आहे, परंतु दंड टाळण्यासाठी आणि 0.95+ इन्सेंटिव्हसाठी APFC किंवा कॅपॅसिटर सुरू ठेवा.",
+        "Power factor is fair. Keep your APFC panel or capacitor steps active to reach 0.95+ incentive."
     ),
     POOR(
         "Low / Penalty (< 0.85)",
-        "कम (पेनल्टी चेतावनी!)",
+        "कमी (दंड / पेनल्टी इशारा!)",
         "कमी (दंड / पेनल्टी इशारा < 0.85!)",
         PowerFactorPenalty,
-        "चेतावनी: DISCOM द्वारा लो पावर फैक्टर सरचार्ज (Low PF Penalty) लगेगा! तुरंत कैपेसिटर बैंक चेक करें।"
+        "इशारा: कमी पॉवर फॅक्टरमुळे DISCOM चा दंड (Low PF Penalty) लागू शकतो! त्वरित कॅपॅसिटर बँक तपासा.",
+        "Warning: Low power factor penalty may apply from DISCOM! Inspect your capacitor bank immediately."
     )
 }
 

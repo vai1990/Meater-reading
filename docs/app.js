@@ -1007,7 +1007,8 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     ];
     document.getElementById('brandSubtitleDisplay').textContent = state.branding.subtitle || subs[state.currentTab];
     document.getElementById('darkModeToggleBtn').textContent = theme.isDark ? '☀️' : '🌙';
-    document.getElementById('langToggleBtn').textContent = state.isMr ? 'EN' : 'म/हिं';
+    document.documentElement.lang = state.isMr ? 'mr' : 'en';
+    document.getElementById('langToggleBtn').textContent = state.isMr ? 'EN' : 'मराठी';
     document.getElementById('fabLabel').textContent = t('नवीन रिडिंग नोंदवा', 'Log Reading');
     document.getElementById('addReadingFab').style.display = state.currentTab === 0 ? 'inline-flex' : 'none';
     const pillName = document.getElementById('userPillName');

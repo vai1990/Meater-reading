@@ -1,12 +1,20 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.example.util.AppVisualTheme
 
 private fun colorSchemeForVisualTheme(theme: AppVisualTheme): ColorScheme {
@@ -68,9 +76,34 @@ fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     visualTheme: AppVisualTheme = AppVisualTheme.CYBER_DARK,
+    isMarathi: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = colorSchemeForVisualTheme(visualTheme)
+    val colorScheme = remember(visualTheme) { colorSchemeForVisualTheme(visualTheme) }
+    val currentDensity = LocalDensity.current
 
-    MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // Auto-optimize typography scale based on container width & clamp extreme system font scales
+        val widthScale = when {
+            maxWidth < 360.dp -> 0.90f
+            maxWidth < 405.dp -> 0.96f
+            maxWidth >= 600.dp -> 1.08f
+            else -> 1.0f
+        }
+        val safeFontScale = currentDensity.fontScale.coerceIn(0.85f, 1.22f)
+        val optimizedDensity = remember(currentDensity.density, safeFontScale) {
+            Density(density = currentDensity.density, fontScale = safeFontScale)
+        }
+        val optimizedTypography = remember(widthScale, isMarathi) {
+            adaptiveTypography(scaleFactor = widthScale, isMarathi = isMarathi)
+        }
+
+        CompositionLocalProvider(LocalDensity provides optimizedDensity) {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = optimizedTypography,
+                content = content
+            )
+        }
+    }
 }

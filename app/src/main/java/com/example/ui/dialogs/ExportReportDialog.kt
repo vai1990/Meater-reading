@@ -59,13 +59,13 @@ import java.util.Date
 import java.util.Locale
 
 enum class ExportDatePreset(val labelEn: String, val labelHi: String) {
-    ALL("All Time", "सभी"),
+    ALL("All Time", "सर्व"),
     TODAY("Today", "आज"),
-    YESTERDAY("Yesterday", "कल"),
-    LAST_7_DAYS("Last 7 Days", "7 दिन"),
-    THIS_MONTH("This Month", "इस माह"),
-    LAST_MONTH("Last Month", "पिछला माह"),
-    CUSTOM("Custom Dates", "कस्टम तारीख")
+    YESTERDAY("Yesterday", "काल"),
+    LAST_7_DAYS("Last 7 Days", "७ दिवस"),
+    THIS_MONTH("This Month", "हा महिना"),
+    LAST_MONTH("Last Month", "मागील महिना"),
+    CUSTOM("Custom Dates", "तारीख निवडा")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -203,9 +203,9 @@ fun ExportReportDialog(
     // Construct human-readable Date Range Label
     val dateRangeLabel = remember(selectedPreset, fromDateMillis, toDateMillis) {
         when (selectedPreset) {
-            ExportDatePreset.ALL -> if (isHindi) "सभी रिकॉर्ड (All Time)" else "All Recorded Entries"
+            ExportDatePreset.ALL -> if (isHindi) "सर्व नोंदी" else "All Recorded Entries"
             ExportDatePreset.TODAY -> "${if (isHindi) "आज" else "Today"} (${dateFormat.format(Date(fromDateMillis))})"
-            ExportDatePreset.YESTERDAY -> "${if (isHindi) "कल" else "Yesterday"} (${dateFormat.format(Date(fromDateMillis))})"
+            ExportDatePreset.YESTERDAY -> "${if (isHindi) "काल" else "Yesterday"} (${dateFormat.format(Date(fromDateMillis))})"
             ExportDatePreset.THIS_MONTH -> "${dateFormat.format(Date(fromDateMillis))} to ${dateFormat.format(Date(toDateMillis))}"
             ExportDatePreset.LAST_MONTH -> "${dateFormat.format(Date(fromDateMillis))} to ${dateFormat.format(Date(toDateMillis))}"
             ExportDatePreset.LAST_7_DAYS -> "${dateFormat.format(Date(fromDateMillis))} to ${dateFormat.format(Date(toDateMillis))}"
@@ -305,7 +305,7 @@ fun ExportReportDialog(
 
                 // Section 2: Date Filter Presets
                 Text(
-                    text = if (isHindi) "तारीख अवधि चुनें (Select Date Period):" else "Select Date Range:",
+                    text = if (isHindi) "कालावधी निवडा:" else "Select Date Range:",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -344,7 +344,7 @@ fun ExportReportDialog(
                         value = if (fromDateMillis > 0) dateFormat.format(Date(fromDateMillis)) else "Start",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text(if (isHindi) "आरंभ तारीख (From)" else "From Date", fontSize = 11.sp) },
+                        label = { Text(if (isHindi) "सुरुवातीची तारीख (From)" else "From Date", fontSize = 11.sp) },
                         trailingIcon = {
                             Icon(
                                 imageVector = Icons.Default.CalendarMonth,
@@ -367,7 +367,7 @@ fun ExportReportDialog(
                         value = dateFormat.format(Date(toDateMillis)),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text(if (isHindi) "अंतिम तारीख (To)" else "To Date", fontSize = 11.sp) },
+                        label = { Text(if (isHindi) "शेवटची तारीख (To)" else "To Date", fontSize = 11.sp) },
                         trailingIcon = {
                             Icon(
                                 imageVector = Icons.Default.CalendarMonth,
@@ -406,7 +406,7 @@ fun ExportReportDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isHindi) "चयनित दिनांक रिपोर्ट सारांश:" else "Selected Period Summary:",
+                                text = if (isHindi) "निवडलेल्या कालावधीचा सारांश:" else "Selected Period Summary:",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -414,7 +414,7 @@ fun ExportReportDialog(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "अवधि: $dateRangeLabel",
+                            text = if (isHindi) "कालावधी: $dateRangeLabel" else "Period: $dateRangeLabel",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
@@ -425,20 +425,21 @@ fun ExportReportDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "कुल रीडिंग: ${filteredReadings.size} दिन",
+                                text = if (isHindi) "एकूण रीडिंग: ${filteredReadings.size} नोंदी" else "Readings: ${filteredReadings.size}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                text = "कुल खपत: ${String.format(Locale.US, "%.1f", totalUnits)} Units",
+                                text = if (isHindi) "एकूण वापर: ${String.format(Locale.US, "%.1f", totalUnits)} Units" else "Total: ${String.format(Locale.US, "%.1f", totalUnits)} Units",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         if (filteredReadings.isNotEmpty()) {
+                            val rating = PowerFactorCalculator.getPfRating(avgPf)
                             Text(
-                                text = "औसत PF: ${String.format(Locale.US, "%.3f", avgPf)} (${PowerFactorCalculator.getPfRating(avgPf).labelEn})",
+                                text = if (isHindi) "सरासरी PF: ${String.format(Locale.US, "%.3f", avgPf)} (${rating.labelMr})" else "Avg PF: ${String.format(Locale.US, "%.3f", avgPf)} (${rating.labelEn})",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = PowerFactorCalculator.getPfRating(avgPf).color,
+                                color = rating.color,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -447,7 +448,7 @@ fun ExportReportDialog(
 
                 if (filteredReadings.isEmpty()) {
                     Text(
-                        text = if (isHindi) "⚠ इस दिनांक सीमा में कोई मीटर रीडिंग नहीं मिली। कृपया कोई अन्य तारीख चुनें।"
+                        text = if (isHindi) "⚠ या तारखांमध्ये कोणतेही मीटर रीडिंग सापडले नाही. कृपया दुसरा कालावधी निवडा."
                                else "⚠ No readings found for this date range. Please select another date.",
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
@@ -458,7 +459,7 @@ fun ExportReportDialog(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (isHindi) "एक्सपोर्ट फॉर्मेट चुनें:" else "Choose Export Format:",
+                    text = if (isHindi) "एक्सपोर्ट फॉरमॅट निवडा:" else "Choose Export Format:",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -499,7 +500,7 @@ fun ExportReportDialog(
                                     fontSize = 13.sp
                                 )
                                 Text(
-                                    text = if (isHindi) "तारीख-अनुसार तालिका व हस्ताक्षर" else "Date-wise table & signatures",
+                                    text = if (isHindi) "तारखेनुसार तक्ता व स्वाक्षरी" else "Date-wise table & signatures",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline,
                                     fontSize = 10.5.sp
@@ -514,7 +515,7 @@ fun ExportReportDialog(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.testTag("export_pdf_button")
                         ) {
-                            Text(if (isHindi) "PDF बनाएं" else "PDF", fontSize = 12.sp)
+                            Text(if (isHindi) "PDF तयार करा" else "PDF", fontSize = 12.sp)
                         }
                     }
                 }
@@ -555,7 +556,7 @@ fun ExportReportDialog(
                                     fontSize = 13.sp
                                 )
                                 Text(
-                                    text = if (isHindi) "UTF-8 एक्सेल संगत स्प्रेडशीट" else "Compatible with Excel & Sheets",
+                                    text = if (isHindi) "UTF-8 एक्सेल व Sheets सुसंगत फाइल" else "Compatible with Excel & Sheets",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline,
                                     fontSize = 10.5.sp
@@ -570,7 +571,7 @@ fun ExportReportDialog(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.testTag("export_excel_button")
                         ) {
-                            Text(if (isHindi) "Excel बनाएं" else "Excel", fontSize = 12.sp)
+                            Text(if (isHindi) "Excel तयार करा" else "Excel", fontSize = 12.sp)
                         }
                     }
                 }
@@ -581,7 +582,7 @@ fun ExportReportDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("dismiss_export_dialog")
             ) {
-                Text(if (isHindi) "बंद करें (Close)" else "Close")
+                Text(if (isHindi) "बंद करा" else "Close")
             }
         }
     )

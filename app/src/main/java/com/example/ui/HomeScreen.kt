@@ -165,7 +165,7 @@ fun HomeScreen(
 
     val activeTheme = uiState.brandingConfig.visualTheme
 
-    MyApplicationTheme(visualTheme = activeTheme) {
+    MyApplicationTheme(visualTheme = activeTheme, isMarathi = isHindi) {
     // Dedicated Meter Reading Input Form Screen
     if (uiState.isInputScreenOpen) {
         MeterReadingInputScreen(
@@ -329,7 +329,7 @@ fun HomeScreen(
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
                                 Text(
-                                    text = if (isHindi) "EN" else "म/हिं",
+                                    text = if (isHindi) "EN" else "मराठी",
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     fontSize = 11.5.sp
@@ -1126,7 +1126,7 @@ fun HomeScreen(
                                 OutlinedTextField(
                                     value = uiState.searchQuery,
                                     onValueChange = { viewModel.setSearchQuery(it) },
-                                    placeholder = { Text(if (isHindi) "तारीख या टिप्पणी खोजें..." else "Search date or remarks...") },
+                                    placeholder = { Text(if (isHindi) "तारीख किंवा शेरा शोधा..." else "Search date or remark...") },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("search_readings_input"),
@@ -1392,13 +1392,13 @@ fun HomeScreen(
             onDismissRequest = { readingToDelete = null },
             title = {
                 Text(
-                    text = if (isHindi) "रीडिंग हटाएं?" else "Delete Reading?",
+                    text = if (isHindi) "रीडिंग काढून टाकायचे?" else "Delete Reading?",
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = if (isHindi) "क्या आप निश्चित रूप से ${toDelete.readingDate} की रीडिंग (${toDelete.kwh} kWh) हटाना चाहते हैं?"
+                    text = if (isHindi) "तुम्हाला नक्की ${toDelete.readingDate} चे रीडिंग (${toDelete.kwh} kWh) काढून टाकायचे आहे का?"
                            else "Are you sure you want to delete reading from ${toDelete.readingDate} (${toDelete.kwh} kWh)?"
                 )
             },
@@ -1412,12 +1412,12 @@ fun HomeScreen(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text(if (isHindi) "हटाएं (Delete)" else "Delete")
+                    Text(if (isHindi) "काढून टाका" else "Delete")
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { readingToDelete = null }) {
-                    Text(if (isHindi) "रद्द करें" else "Cancel")
+                    Text(if (isHindi) "रद्द करा" else "Cancel")
                 }
             }
         )

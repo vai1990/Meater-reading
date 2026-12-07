@@ -137,9 +137,9 @@ fun AddReadingDialog(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (readingToEdit != null) {
-                        if (isHindi) "मीटर रीडिंग अपडेट करें" else "Edit Meter Reading"
+                        if (isHindi) "मीटर रीडिंग संपादन" else "Edit Meter Reading"
                     } else {
-                        if (isHindi) "दैनिक मीटर रीडिंग दर्ज करें" else "Add Daily Meter Reading"
+                        if (isHindi) "दैनिक मीटर रीडिंग नोंदवा" else "Add Daily Meter Reading"
                     },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
@@ -225,7 +225,7 @@ fun AddReadingDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isHindi) "पिछली रीडिंग (Previous):" else "Previous kWh:",
+                                text = if (isHindi) "मागील रीडिंग:" else "Previous kWh:",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -247,7 +247,7 @@ fun AddReadingDialog(
                     OutlinedTextField(
                         value = dateText,
                         onValueChange = { dateText = it },
-                        label = { Text(if (isHindi) "दिनांक (Date)" else "Date") },
+                        label = { Text(if (isHindi) "दिनांक" else "Date") },
                         modifier = Modifier
                             .weight(1f)
                             .testTag("reading_date_input"),
@@ -256,7 +256,7 @@ fun AddReadingDialog(
                     OutlinedTextField(
                         value = timeText,
                         onValueChange = { timeText = it },
-                        label = { Text(if (isHindi) "समय (Time)" else "Time") },
+                        label = { Text(if (isHindi) "वेळ" else "Time") },
                         modifier = Modifier
                             .weight(1f)
                             .testTag("reading_time_input"),
@@ -271,8 +271,8 @@ fun AddReadingDialog(
                         kwhText = it
                         errorMessage = null
                     },
-                    label = { Text(if (isHindi) "सक्रिय ऊर्जा (kWh Active Energy) *" else "Active Energy (kWh) *") },
-                    placeholder = { Text("उदा. 12850.5") },
+                    label = { Text(if (isHindi) "सक्रिय ऊर्जा (kWh) *" else "Active Energy (kWh) *") },
+                    placeholder = { Text(if (isHindi) "उदा. 12850.5" else "e.g. 12850.5") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -283,7 +283,7 @@ fun AddReadingDialog(
                 // Consumed Units Preview
                 if (consumedUnits != null) {
                     Text(
-                        text = if (isHindi) "खपत यूनिट (Consumption): +${String.format(Locale.US, "%.1f", consumedUnits)} kWh"
+                        text = if (isHindi) "वापरलेले युनिट्स: +${String.format(Locale.US, "%.1f", consumedUnits)} kWh"
                                else "Net Consumed: +${String.format(Locale.US, "%.1f", consumedUnits)} kWh",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
@@ -324,8 +324,8 @@ fun AddReadingDialog(
                 OutlinedTextField(
                     value = kvahText,
                     onValueChange = { kvahText = it },
-                    label = { Text(if (isHindi) "अपैरेंट ऊर्जा (kVAh Apparent) *" else "Apparent Energy (kVAh) *") },
-                    placeholder = { Text("उदा. 13350.0") },
+                    label = { Text(if (isHindi) "अपॅरेंट ऊर्जा (kVAh) *" else "Apparent Energy (kVAh) *") },
+                    placeholder = { Text(if (isHindi) "उदा. 13350.0" else "e.g. 13350.0") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -341,7 +341,7 @@ fun AddReadingDialog(
                 ) {
                     Column {
                         Text(
-                            text = if (isHindi) "पावर फैक्टर (PF) ऑटो-कैलकुलेट" else "Auto-Calculate PF",
+                            text = if (isHindi) "पॉवर फॅक्टर (PF) ऑटो-कॅल्क्युलेट" else "Auto-Calculate PF",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -374,12 +374,12 @@ fun AddReadingDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isHindi) "कैलकुलेटेड पावर फैक्टर:" else "Calculated Power Factor:",
+                                text = if (isHindi) "कॅल्क्युलेटेड पॉवर फॅक्टर:" else "Calculated Power Factor:",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             val rating = PowerFactorCalculator.getPfRating(calculatedPf)
                             Text(
-                                text = String.format(Locale.US, "%.3f (%s)", calculatedPf, if (isHindi) rating.labelHi else rating.labelEn),
+                                text = String.format(Locale.US, "%.3f (%s)", calculatedPf, if (isHindi) rating.labelMr else rating.labelEn),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = rating.color
@@ -390,7 +390,7 @@ fun AddReadingDialog(
                     OutlinedTextField(
                         value = manualPfText,
                         onValueChange = { manualPfText = it },
-                        label = { Text(if (isHindi) "पावर फैक्टर (0.00 - 1.00)" else "Power Factor (0.00 - 1.00)") },
+                        label = { Text(if (isHindi) "पॉवर फॅक्टर (0.00 - 1.00)" else "Power Factor (0.00 - 1.00)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -403,7 +403,7 @@ fun AddReadingDialog(
                 OutlinedTextField(
                     value = remarksText,
                     onValueChange = { remarksText = it },
-                    label = { Text(if (isHindi) "टिप्पणी (Remarks, e.g. Normal, DG Set)" else "Remarks (Optional)") },
+                    label = { Text(if (isHindi) "शेरा (Remark)" else "Remark (Optional)") },
                     placeholder = { Text("Normal / Peak Load / Substation OK") },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -434,7 +434,7 @@ fun AddReadingDialog(
                     val kvahVal = kvahText.toDoubleOrNull() ?: (if (kwhVal != null && kvarhVal > 0) PowerFactorCalculator.calculateKvahFromKvarh(kwhVal, kvarhVal) else 0.0)
 
                     if (kwhVal == null || kwhVal <= 0.0) {
-                        errorMessage = if (isHindi) "कृपया सही kWh रिडिंग दर्ज करें" else "Please enter valid kWh reading"
+                        errorMessage = if (isHindi) "कृपया योग्य kWh रीडिंग टाका" else "Please enter valid kWh reading"
                         return@Button
                     }
 
@@ -459,7 +459,7 @@ fun AddReadingDialog(
                 },
                 modifier = Modifier.testTag("save_reading_button")
             ) {
-                Text(if (isHindi) "सेव करें (Save)" else "Save Reading")
+                Text(if (isHindi) "जतन करा" else "Save Reading")
             }
         },
         dismissButton = {
@@ -467,7 +467,7 @@ fun AddReadingDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_reading_button")
             ) {
-                Text(if (isHindi) "रद्द करें" else "Cancel")
+                Text(if (isHindi) "रद्द करा" else "Cancel")
             }
         }
     )

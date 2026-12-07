@@ -169,7 +169,7 @@ fun CustomerTabScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text(if (isHindi) "नाम, मीटर नं. या पता खोजें..." else "Search name, meter or address...") },
+                placeholder = { Text(if (isHindi) "नाव, मीटर क्र. किंवा पत्ता शोधा..." else "Search name, meter or address...") },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -392,7 +392,7 @@ fun CustomerTabScreen(
                                         value = customer.meterNumber
                                     )
                                     DetailTag(
-                                        label = if (isHindi) "खाता (CA)" else "Account",
+                                        label = if (isHindi) "ग्राहक क्र." else "Account",
                                         value = customer.consumerNumber.ifBlank { "N/A" }
                                     )
                                     DetailTag(
@@ -467,7 +467,7 @@ fun CustomerTabScreen(
             },
             text = {
                 Text(
-                    text = if (isHindi) "+ नया ग्राहक" else "+ New Customer",
+                    text = if (isHindi) "+ नवीन ग्राहक" else "+ New Customer",
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -483,14 +483,14 @@ fun CustomerTabScreen(
             onDismissRequest = { customerToDelete = null },
             title = {
                 Text(
-                    text = if (isHindi) "ग्राहक हटाएं?" else "Delete Customer?",
+                    text = if (isHindi) "ग्राहक काढून टाकायचा?" else "Delete Customer?",
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = if (isHindi)
-                        "क्या आप निश्चित रूप से '${toDelete.name}' और इनकी सभी मीटर रीडिंग हटाना चाहते हैं?"
+                        "तुम्हाला नक्की '${toDelete.name}' आणि त्यांचे सर्व मीटर रीडिंग काढून टाकायचे आहेत का?"
                     else
                         "Are you sure you want to delete '${toDelete.name}' and all associated readings?"
                 )
@@ -503,7 +503,7 @@ fun CustomerTabScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text(if (isHindi) "हटाएं (Delete)" else "Delete")
+                    Text(if (isHindi) "काढून टाका" else "Delete")
                 }
             },
             dismissButton = {
