@@ -216,36 +216,72 @@ fun ReadingCard(
                         }
                     }
 
-                    // Consumed Units Pill
-                    if (reading.unitsConsumed != null) {
+                    // PF + Consumed Units Pills
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
                         Box(
                             modifier = Modifier
                                 .background(
-                                    color = Color(0xFF10B981).copy(alpha = 0.16f),
+                                    color = rating.color.copy(alpha = 0.14f),
                                     shape = RoundedCornerShape(10.dp)
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = Color(0xFF10B981).copy(alpha = 0.4f),
+                                    color = rating.color.copy(alpha = 0.4f),
                                     shape = RoundedCornerShape(10.dp)
                                 )
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.TrendingUp,
-                                    contentDescription = "Units",
-                                    tint = Color(0xFF10B981),
-                                    modifier = Modifier.size(15.dp)
+                                    imageVector = Icons.Default.Bolt,
+                                    contentDescription = "Power Factor",
+                                    tint = rating.color,
+                                    modifier = Modifier.size(13.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
                                 Text(
-                                    text = String.format(Locale.US, "+%.1f Units", reading.unitsConsumed),
+                                    text = String.format(Locale.US, "PF %.3f", reading.powerFactor),
                                     fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF10B981)
+                                    color = rating.color
                                 )
+                            }
+                        }
+
+                        if (reading.unitsConsumed != null) {
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        color = Color(0xFF10B981).copy(alpha = 0.16f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = Color(0xFF10B981).copy(alpha = 0.4f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.TrendingUp,
+                                        contentDescription = "Units",
+                                        tint = Color(0xFF10B981),
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = String.format(Locale.US, "+%.1f Units", reading.unitsConsumed),
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF10B981)
+                                    )
+                                }
                             }
                         }
                     }
@@ -348,7 +384,7 @@ fun ReadingCard(
                                     color = MaterialTheme.colorScheme.outline
                                 )
                                 Text(
-                                    text = rating.labelMr,
+                                    text = if (isHindi) rating.labelMr else rating.labelEn,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = rating.color

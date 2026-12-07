@@ -154,14 +154,32 @@ fun MeterReadingInputScreen(
     val parsedKvah = kvahInput.toDoubleOrNull()
     val parsedManualPf = manualPfInput.toDoubleOrNull()
 
-    // Calculated Power Factor (Auto-Fed from kWh, kVArh, kVAh)
-    val calculatedPf = remember(parsedKwh, parsedKvah, parsedKvarh, isAutoPf, parsedManualPf) {
+    val effectivePrevReading = if (readingToEdit == null && previousReading != null && previousReading.customerId == customer?.id) {
+        previousReading
+    } else if (readingToEdit != null && previousReading != null && previousReading.id != readingToEdit.id && previousReading.customerId == readingToEdit.customerId && previousReading.timestamp < readingToEdit.timestamp) {
+        previousReading
+    } else {
+        null
+    }
+
+    // Calculated Power Factor (Auto-Fed from ΔkWh / ΔkVAh or kWh / kVAh)
+    val calculatedPf = remember(parsedKwh, parsedKvah, parsedKvarh, parsedKvarhLead, isAutoPf, parsedManualPf, effectivePrevReading) {
         if (isAutoPf) {
             val kwh = parsedKwh ?: 0.0
             val kvah = parsedKvah ?: 0.0
             val kvarh = parsedKvarh ?: 0.0
-            if (kwh > 0.0 && (kvah > 0.0 || kvarh > 0.0)) {
-                PowerFactorCalculator.calculateAutoPf(kwh, kvarh, kvah)
+            val kvarhLead = (parsedKvarhLead ?: 0.0).coerceAtLeast(0.0)
+            if (kwh > 0.0 && (kvah > 0.0 || kvarh > 0.0 || kvarhLead > 0.0)) {
+                PowerFactorCalculator.calculatePeriodPf(
+                    kwh = kwh,
+                    kvarhLag = kvarh,
+                    kvarhLead = kvarhLead,
+                    kvah = kvah,
+                    prevKwh = effectivePrevReading?.kwh,
+                    prevKvarhLag = effectivePrevReading?.kvarh,
+                    prevKvarhLead = effectivePrevReading?.kvarhLead,
+                    prevKvah = effectivePrevReading?.kvah
+                )
             } else {
                 0.950
             }
@@ -861,7 +879,10 @@ fun MeterReadingInputScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (isAutoPf) "ऑटो-कॅल्क्युलेशन (PF = kWh / kVAh)" else "मीटरवरील मॅन्युअल एन्ट्री",
+                                text = if (isAutoPf) {
+                                    if (effectivePrevReading != null) "ऑटो-कॅल्क्युलेशन (PF = \u0394kWh / \u0394kVAh)"
+                                    else "ऑटो-कॅल्क्युलेशन (PF = kWh / kVAh)"
+                                } else "मीटरवरील मॅन्युअल एन्ट्री",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -936,8 +957,10 @@ fun MeterReadingInputScreen(
                         readOnly = isAutoPf,
                         label = {
                             Text(
-                                if (isAutoPf) "ऑटो-फीड पॉवर फॅक्टर (Auto-Fed PF = kWh / kVAh)"
-                                else "मॅन्युअल पॉवर फॅक्टर (0.00 - 1.00) *"
+                                if (isAutoPf) {
+                                    if (effectivePrevReading != null) "ऑटो-फीड पॉवर फॅक्टर (PF = \u0394kWh / \u0394kVAh)"
+                                    else "ऑटो-फीड पॉवर फॅक्टर (PF = kWh / kVAh)"
+                                } else "मॅन्युअल पॉवर फॅक्टर (0.00 - 1.00) *"
                             )
                         },
                         placeholder = { Text("उदा. 0.965") },

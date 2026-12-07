@@ -90,4 +90,50 @@ class MeterReadingValidationTest {
         val pf = PowerFactorCalculator.calculatePf(kwh, kvah)
         assertEquals(0.96, pf, 0.005)
     }
+
+    @Test
+    fun testPeriodPowerFactorFromCumulativeRegisters() {
+        // Cumulative registers carry historical offset (56250/72309 = 0.778),
+        // while actual period delta (250 / 259) is 0.965
+        val periodPf = PowerFactorCalculator.calculatePeriodPf(
+            kwh = 56250.0,
+            kvarhLag = 12040.0,
+            kvarhLead = 510.0,
+            kvah = 72309.0,
+            prevKwh = 56000.0,
+            prevKvarhLag = 12000.0,
+            prevKvarhLead = 500.0,
+            prevKvah = 72050.0
+        )
+        assertEquals(0.965, periodPf, 0.001)
+    }
+
+    @Test
+    fun testPeriodPowerFactorReactiveLagPlusLeadFallback() {
+        // When kVAh is omitted (0.0), use ΔkWh and ΔkVArh(Lag + Lead) = 40 + 10 = 50
+        // sqrt(250^2 + 50^2) = 254.95 -> 250 / 254.95 = 0.981
+        val periodPf = PowerFactorCalculator.calculatePeriodPf(
+            kwh = 56250.0,
+            kvarhLag = 12040.0,
+            kvarhLead = 510.0,
+            kvah = 0.0,
+            prevKwh = 56000.0,
+            prevKvarhLag = 12000.0,
+            prevKvarhLead = 500.0,
+            prevKvah = 72050.0
+        )
+        assertEquals(0.981, periodPf, 0.002)
+    }
+
+    @Test
+    fun testPeriodPowerFactorFirstReadingFallback() {
+        val firstPf = PowerFactorCalculator.calculatePeriodPf(
+            kwh = 1000.0,
+            kvarhLag = 200.0,
+            kvarhLead = 0.0,
+            kvah = 1040.0,
+            prevKwh = null
+        )
+        assertEquals(0.962, firstPf, 0.001)
+    }
 }

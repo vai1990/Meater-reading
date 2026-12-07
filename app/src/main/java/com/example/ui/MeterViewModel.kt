@@ -314,6 +314,8 @@ class MeterViewModel(
         var newlySyncedFromColleague = 0
         var lastColleagueName = ""
 
+        val affectedCustomerIds = mutableSetOf<Long>()
+
         for (cr in cloudReadings) {
             if (cr.customerName.trim().lowercase() in deletedNames) continue
             var customer = localCustomers.find {
@@ -356,6 +358,7 @@ class MeterViewModel(
                         remarks = cr.remarks
                     )
                 )
+                affectedCustomerIds.add(targetCustomer.id)
                 newlySyncedFromColleague++
             } else {
                 val existingLocal = allLocalReadings.find { lr ->
@@ -365,8 +368,13 @@ class MeterViewModel(
                 }
                 if (existingLocal != null && kotlin.math.abs(existingLocal.kvarhLead - cr.kvarhLead) >= 0.01 && cr.kvarhLead > 0.0) {
                     repository.updateReading(existingLocal.copy(kvarhLead = cr.kvarhLead))
+                    affectedCustomerIds.add(targetCustomer.id)
                 }
             }
+        }
+
+        for (cid in affectedCustomerIds) {
+            recalculateCustomerReadingsMetrics(cid)
         }
 
         if (newlySyncedFromColleague > 0) {
@@ -477,27 +485,64 @@ class MeterViewModel(
         }
     }
 
-    private suspend fun normalizeExistingReadingsAutoPfAndRemarks() {
-        val allReadings = repository.getAllReadingsList()
-        for (r in allReadings) {
-            val autoPf = PowerFactorCalculator.calculateAutoPf(r.kwh, r.kvarh, r.kvah)
-            // Clean up old parenthetical normalized PF from remarks e.g. "PF: 513 (0.513)" -> "PF: 513"
+    private suspend fun recalculateCustomerReadingsMetrics(customerId: Long) {
+        val readings = repository.getReadingsForCustomerList(customerId)
+            .sortedWith(compareBy<MeterReading> { it.timestamp }.thenBy { it.id })
+        var prev: MeterReading? = null
+        for (r in readings) {
+            val expectedPrevKwh = prev?.kwh
+            val expectedUnits = if (prev != null && r.kwh >= prev.kwh) {
+                kotlin.math.round((r.kwh - prev.kwh) * 100.0) / 100.0
+            } else null
+
+            val expectedPf = if (r.isPfAutoCalculated) {
+                PowerFactorCalculator.calculatePeriodPf(
+                    kwh = r.kwh,
+                    kvarhLag = r.kvarh,
+                    kvarhLead = r.kvarhLead,
+                    kvah = r.kvah,
+                    prevKwh = prev?.kwh,
+                    prevKvarhLag = prev?.kvarh,
+                    prevKvarhLead = prev?.kvarhLead,
+                    prevKvah = prev?.kvah
+                )
+            } else {
+                r.powerFactor
+            }
+
             val cleanedRemarks = r.remarks
                 .replace(Regex("\\s*\\(Lead\\s+\\d+\\.\\d+\\)"), "")
                 .replace(Regex("\\s*\\(\\d+\\.\\d+\\)"), "")
                 .trim()
-            if (!r.isPfAutoCalculated ||
-                kotlin.math.abs(r.powerFactor - autoPf) >= 0.001 ||
-                cleanedRemarks != r.remarks
-            ) {
-                repository.updateReading(
-                    r.copy(
-                        powerFactor = autoPf,
-                        isPfAutoCalculated = true,
-                        remarks = cleanedRemarks
-                    )
+
+            val prevChanged = (r.previousKwh == null) != (expectedPrevKwh == null) ||
+                (r.previousKwh != null && expectedPrevKwh != null && kotlin.math.abs(r.previousKwh - expectedPrevKwh) >= 0.01)
+            val unitsChanged = (r.unitsConsumed == null) != (expectedUnits == null) ||
+                (r.unitsConsumed != null && expectedUnits != null && kotlin.math.abs(r.unitsConsumed - expectedUnits) >= 0.01)
+            val pfChanged = r.isPfAutoCalculated && kotlin.math.abs(r.powerFactor - expectedPf) >= 0.001
+            val remarksChanged = cleanedRemarks != r.remarks
+
+            val updated = if (prevChanged || unitsChanged || pfChanged || remarksChanged) {
+                val copy = r.copy(
+                    previousKwh = expectedPrevKwh,
+                    unitsConsumed = expectedUnits,
+                    powerFactor = expectedPf,
+                    remarks = cleanedRemarks
                 )
+                repository.updateReading(copy)
+                copy
+            } else {
+                r
             }
+            prev = updated
+        }
+    }
+
+    private suspend fun normalizeExistingReadingsAutoPfAndRemarks() {
+        val allReadings = repository.getAllReadingsList()
+        val customerIds = allReadings.map { it.customerId }.distinct()
+        for (cid in customerIds) {
+            recalculateCustomerReadingsMetrics(cid)
         }
     }
 
@@ -772,6 +817,7 @@ class MeterViewModel(
                     }
                 }
             }
+            recalculateCustomerReadingsMetrics(targetCustomer.id)
         }
 
         val currentSel = _uiState.value.selectedCustomer
@@ -1356,17 +1402,31 @@ class MeterViewModel(
         val currentCustomer = _uiState.value.selectedCustomer ?: return
 
         viewModelScope.launch {
-            val latest = repository.getLatestReading(currentCustomer.id)
-            val editingReading = _uiState.value.readingToEdit
-            val prevKwh = if (existingId != 0L && editingReading?.customerId == currentCustomer.id) {
-                editingReading.previousKwh
-            } else {
-                latest?.kwh
-            }
+            val existingList = repository.getReadingsForCustomerList(currentCustomer.id)
+                .filter { it.id != existingId }
+                .sortedWith(compareBy<MeterReading> { it.timestamp }.thenBy { it.id })
+            val prevReading = existingList.lastOrNull { it.timestamp <= timestamp }
+                ?: if (existingId == 0L) existingList.lastOrNull() else null
 
+            val prevKwh = prevReading?.kwh
             val consumed = if (prevKwh != null && kwh >= prevKwh) {
-                kwh - prevKwh
+                kotlin.math.round((kwh - prevKwh) * 100.0) / 100.0
             } else null
+
+            val effectivePf = if (isPfAutoCalculated) {
+                PowerFactorCalculator.calculatePeriodPf(
+                    kwh = kwh,
+                    kvarhLag = kvarh,
+                    kvarhLead = kvarhLead,
+                    kvah = kvah,
+                    prevKwh = prevReading?.kwh,
+                    prevKvarhLag = prevReading?.kvarh,
+                    prevKvarhLead = prevReading?.kvarhLead,
+                    prevKvah = prevReading?.kvah
+                )
+            } else {
+                powerFactor.coerceIn(0.0, 1.0)
+            }
 
             val reading = MeterReading(
                 id = existingId,
@@ -1378,7 +1438,7 @@ class MeterViewModel(
                 kvarh = kvarh,
                 kvarhLead = kvarhLead,
                 kvah = kvah,
-                powerFactor = powerFactor,
+                powerFactor = effectivePf,
                 isPfAutoCalculated = isPfAutoCalculated,
                 previousKwh = prevKwh,
                 unitsConsumed = consumed,
@@ -1392,6 +1452,7 @@ class MeterViewModel(
                 repository.updateReading(reading)
                 reading
             }
+            recalculateCustomerReadingsMetrics(currentCustomer.id)
             closeAddReadingDialog()
             refreshDbStats()
 
@@ -1441,6 +1502,7 @@ class MeterViewModel(
                 ?: _uiState.value.selectedCustomer?.name
                 ?: ""
             repository.deleteReading(reading)
+            recalculateCustomerReadingsMetrics(reading.customerId)
             runCatching {
                 teamSyncRepository?.deleteReadingFromCloud(
                     customerName = custName,

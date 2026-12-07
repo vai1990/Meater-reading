@@ -118,7 +118,7 @@ fun PowerFactorGauge(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (isHindi) "आदर्श रेंज: 0.950 - 1.000 (Incentive Zone)" else "Ideal Range: 0.950 - 1.000",
+                            text = if (isHindi) "दैनिक PF (\u0394kWh/\u0394kVAh) • आदर्श: 0.950 - 1.000" else "Period PF (\u0394kWh/\u0394kVAh) • Ideal: 0.950 - 1.000",
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.outline
@@ -317,7 +317,11 @@ fun PowerFactorGauge(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "आवश्यक kVAr (Target ${String.format(Locale.US, "%.2f", selectedTargetPf)} PF साठी):",
+                                    text = if (isHindi) {
+                                        "आवश्यक kVAr (Target ${String.format(Locale.US, "%.2f", selectedTargetPf)} PF साठी):"
+                                    } else {
+                                        "Required kVAr (for Target ${String.format(Locale.US, "%.2f", selectedTargetPf)} PF):"
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -332,7 +336,7 @@ fun PowerFactorGauge(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "(${kvarResult.recommendedBankSize.toInt()}k बँक)",
+                                        text = if (isHindi) "(${kvarResult.recommendedBankSize.toInt()}k बँक)" else "(${kvarResult.recommendedBankSize.toInt()} kVAr bank)",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -348,7 +352,7 @@ fun PowerFactorGauge(
                             modifier = Modifier.height(34.dp)
                         ) {
                             Text(
-                                text = "कॅल्क्युलेटर",
+                                text = if (isHindi) "कॅल्क्युलेटर" else "Calculator",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )

@@ -71,17 +71,64 @@ object PowerFactorCalculator {
         return ((pf * 1000.0).roundToInt() / 1000.0).coerceIn(0.0, 1.0)
     }
 
-    fun calculateAutoPf(kwh: Double, kvarh: Double, kvah: Double): Double {
+    fun calculateAutoPf(
+        kwh: Double,
+        kvarh: Double,
+        kvah: Double,
+        kvarhLead: Double = 0.0
+    ): Double {
         if (kwh <= 0.0) return 0.0
+        val totalKvarh = kvarh.coerceAtLeast(0.0) + kvarhLead.coerceAtLeast(0.0)
         return when {
             kvah >= kwh && kvah > 0.0 -> calculatePf(kwh, kvah)
-            kvarh > 0.0 -> {
-                val estKvah = calculateKvahFromKvarh(kwh, kvarh)
+            totalKvarh > 0.0 -> {
+                val estKvah = calculateKvahFromKvarh(kwh, totalKvarh)
                 calculatePf(kwh, estKvah)
             }
             kvah > 0.0 -> calculatePf(kwh, kvah)
             else -> 0.95
         }
+    }
+
+    /**
+     * Calculate accurate period/daily Power Factor from consecutive cumulative meter readings.
+     * Uses delta active energy (ΔkWh) and delta apparent energy (ΔkVAh), falling back to
+     * ΔkVArh (Lag + Lead) if ΔkVAh is unavailable, and to cumulative ratio for the first reading.
+     */
+    fun calculatePeriodPf(
+        kwh: Double,
+        kvarhLag: Double,
+        kvarhLead: Double = 0.0,
+        kvah: Double,
+        prevKwh: Double? = null,
+        prevKvarhLag: Double? = null,
+        prevKvarhLead: Double? = null,
+        prevKvah: Double? = null
+    ): Double {
+        if (kwh <= 0.0) return 0.0
+
+        if (prevKwh != null && kwh > prevKwh) {
+            val dKwh = kwh - prevKwh
+            val dKvah = if (prevKvah != null && kvah > prevKvah) kvah - prevKvah else 0.0
+            val hasLagDelta = prevKvarhLag != null && kvarhLag >= prevKvarhLag
+            val hasLeadDelta = prevKvarhLead != null && kvarhLead >= prevKvarhLead
+            val dLag = if (hasLagDelta) kvarhLag - prevKvarhLag!! else 0.0
+            val dLead = if (hasLeadDelta) kvarhLead - prevKvarhLead!! else 0.0
+            val dKvarhTotal = dLag + dLead
+
+            return when {
+                dKvah >= dKwh && dKvah > 0.0 -> calculatePf(dKwh, dKvah)
+                dKvarhTotal > 0.0 -> {
+                    val estDeltaKvah = calculateKvahFromKvarh(dKwh, dKvarhTotal)
+                    calculatePf(dKwh, estDeltaKvah)
+                }
+                dKvah > 0.0 -> calculatePf(dKwh, dKvah)
+                hasLagDelta && (prevKvarhLead == null || hasLeadDelta) && (kvarhLag > 0.0 || kvarhLead > 0.0) -> 1.0
+                else -> calculateAutoPf(kwh, kvarhLag, kvah, kvarhLead)
+            }
+        }
+
+        return calculateAutoPf(kwh, kvarhLag, kvah, kvarhLead)
     }
 
     /**

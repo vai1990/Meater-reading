@@ -426,8 +426,8 @@ object GoogleSheetSyncHelper {
             val rawPfStr = cell(colPf)
             val rawRemarkStr = cell(colRemarks)
 
-            // 1. Auto-calculate Power Factor from kWh, kVArh (Lag), and kVAh
-            val autoCalculatedPf = PowerFactorCalculator.calculateAutoPf(kwhVal, kvarhVal, kvahVal)
+            // 1. Provisional auto-PF (refined to exact period ΔkWh / ΔkVAh after chronological sort)
+            val autoCalculatedPf = PowerFactorCalculator.calculateAutoPf(kwhVal, kvarhVal, kvahVal, kvarhLeadVal)
 
             // 2. Store Sheet Remark (plus Sheet PF if present)
             val combinedRemarks = buildSheetRemarks(rawPfStr, rawRemarkStr, autoCalculatedPf)
@@ -456,19 +456,31 @@ object GoogleSheetSyncHelper {
             )
         }
 
-        // Sort chronologically and compute previousKwh / unitsConsumed
+        // Sort chronologically and compute previousKwh, unitsConsumed, and exact period PF
         val chronological = parsedReadings.sortedBy { it.timestamp }
         val enriched = chronological.mapIndexed { idx, reading ->
             if (idx == 0) {
                 reading
             } else {
-                val prevKwh = chronological[idx - 1].kwh
+                val prev = chronological[idx - 1]
+                val prevKwh = prev.kwh
                 val consumed = if (reading.kwh >= prevKwh) {
                     ((reading.kwh - prevKwh) * 100.0).roundToLong() / 100.0
                 } else null
+                val periodPf = PowerFactorCalculator.calculatePeriodPf(
+                    kwh = reading.kwh,
+                    kvarhLag = reading.kvarh,
+                    kvarhLead = reading.kvarhLead,
+                    kvah = reading.kvah,
+                    prevKwh = prev.kwh,
+                    prevKvarhLag = prev.kvarh,
+                    prevKvarhLead = prev.kvarhLead,
+                    prevKvah = prev.kvah
+                )
                 reading.copy(
                     previousKwh = prevKwh,
-                    unitsConsumed = consumed
+                    unitsConsumed = consumed,
+                    powerFactor = periodPf
                 )
             }
         }

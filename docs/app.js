@@ -224,12 +224,42 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     return Math.round(Math.sqrt(kwh * kwh + kvarh * kvarh) * 100) / 100;
   }
 
-  function calculateAutoPf(kwh, kvarh, kvah) {
+  function calculateAutoPf(kwh, kvarh, kvah, kvarhLead = 0) {
     if (!kwh || kwh <= 0) return 0;
+    const totalKvarh = Math.max(0, Number(kvarh) || 0) + Math.max(0, Number(kvarhLead) || 0);
     if (kvah >= kwh && kvah > 0) return calculatePf(kwh, kvah);
-    if (kvarh > 0) return calculatePf(kwh, calculateKvahFromKvarh(kwh, kvarh));
+    if (totalKvarh > 0) return calculatePf(kwh, calculateKvahFromKvarh(kwh, totalKvarh));
     if (kvah > 0) return calculatePf(kwh, kvah);
     return 0.95;
+  }
+
+  function calculatePeriodPf(kwh, kvarhLag, kvarhLead, kvah, prev) {
+    if (!kwh || kwh <= 0) return 0;
+    const lag = Number(kvarhLag) || 0;
+    const lead = Math.max(0, Number(kvarhLead) || 0);
+    const app = Number(kvah) || 0;
+
+    if (prev && typeof prev.kwh === 'number' && kwh > prev.kwh) {
+      const dKwh = kwh - prev.kwh;
+      const prevKvah = typeof prev.kvah === 'number' ? prev.kvah : null;
+      const prevLag = typeof prev.kvarh === 'number' ? prev.kvarh : null;
+      const prevLead = typeof prev.kvarhLead === 'number' ? prev.kvarhLead : 0;
+
+      const dKvah = (prevKvah !== null && app > prevKvah) ? (app - prevKvah) : 0;
+      const hasLagDelta = prevLag !== null && lag >= prevLag;
+      const hasLeadDelta = lead >= prevLead;
+      const dLag = hasLagDelta ? (lag - prevLag) : 0;
+      const dLead = hasLeadDelta ? (lead - prevLead) : 0;
+      const dKvarhTotal = dLag + dLead;
+
+      if (dKvah >= dKwh && dKvah > 0) return calculatePf(dKwh, dKvah);
+      if (dKvarhTotal > 0) return calculatePf(dKwh, calculateKvahFromKvarh(dKwh, dKvarhTotal));
+      if (dKvah > 0) return calculatePf(dKwh, dKvah);
+      if (hasLagDelta && hasLeadDelta && (lag > 0 || lead > 0)) return 1.0;
+      return calculateAutoPf(kwh, lag, app, lead);
+    }
+
+    return calculateAutoPf(kwh, lag, app, lead);
   }
 
   function getPfRating(pf) {
@@ -547,8 +577,8 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
       const rawPf = cell(colPf);
       const rawRem = cell(colRemarks);
 
-      // Core rule: Auto-calculate PF + preserve Remark (and Sheet PF if present)
-      const autoPf = calculateAutoPf(kwh, kvarh, kvah);
+      // Core rule: Provisional auto-PF (refined to period ΔkWh / ΔkVAh after chronological sort)
+      const autoPf = calculateAutoPf(kwh, kvarh, kvah, kvarhLead);
       const remarks = buildSheetRemarks(rawPf, rawRem);
 
       const dObj = parseFlexibleDate(cell(colDate));
@@ -575,9 +605,16 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
 
     readings.sort((a, b) => a.timestamp - b.timestamp);
     for (let i = 1; i < readings.length; i++) {
-      const prev = readings[i - 1].kwh;
-      readings[i].previousKwh = prev;
-      readings[i].unitsConsumed = readings[i].kwh >= prev ? Math.round((readings[i].kwh - prev) * 100) / 100 : null;
+      const prev = readings[i - 1];
+      readings[i].previousKwh = prev.kwh;
+      readings[i].unitsConsumed = readings[i].kwh >= prev.kwh ? Math.round((readings[i].kwh - prev.kwh) * 100) / 100 : null;
+      readings[i].powerFactor = calculatePeriodPf(
+        readings[i].kwh,
+        readings[i].kvarh,
+        readings[i].kvarhLead,
+        readings[i].kvah,
+        prev
+      );
     }
 
     const suffix = customerName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'SHEET';
@@ -927,13 +964,22 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
       .filter(r => r.customerId === customerId)
       .sort((a, b) => a.timestamp - b.timestamp);
     for (let i = 0; i < list.length; i++) {
-      if (i === 0) {
+      const prev = i > 0 ? list[i - 1] : null;
+      if (!prev) {
         list[i].previousKwh = null;
         list[i].unitsConsumed = null;
       } else {
-        const prev = list[i - 1].kwh;
-        list[i].previousKwh = prev;
-        list[i].unitsConsumed = list[i].kwh >= prev ? Math.round((list[i].kwh - prev) * 100) / 100 : null;
+        list[i].previousKwh = prev.kwh;
+        list[i].unitsConsumed = list[i].kwh >= prev.kwh ? Math.round((list[i].kwh - prev.kwh) * 100) / 100 : null;
+      }
+      if (list[i].isPfAutoCalculated !== false) {
+        list[i].powerFactor = calculatePeriodPf(
+          list[i].kwh,
+          list[i].kvarh,
+          list[i].kvarhLead,
+          list[i].kvah,
+          prev
+        );
       }
     }
   }
@@ -1059,7 +1105,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
       <div class="card">
         <div class="card-header">
           <div class="card-title">⚡ ${t('पॉवर फॅक्टर स्थिती (Power Factor)', 'Power Factor Status')}</div>
-          <span style="font-size:11px;color:var(--text-subtle);font-weight:700;">${t('आदर्श: 0.950 - 1.000', 'Ideal: 0.950 - 1.000')}</span>
+          <span style="font-size:11px;color:var(--text-subtle);font-weight:700;">${t('ΔkWh/ΔkVAh • आदर्श: 0.950 - 1.000', 'ΔkWh/ΔkVAh • Ideal: 0.950 - 1.000')}</span>
         </div>
         <div class="gauge-wrap">
           <div class="gauge-svg-box">
@@ -1070,7 +1116,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
             </svg>
             <div class="gauge-readout">
               <div class="gauge-val mono" style="color:${rating.color}">${pf.toFixed(3)}</div>
-              <div class="gauge-sub">Cos Φ (Auto PF)</div>
+              <div class="gauge-sub">Cos Φ (Period PF)</div>
             </div>
           </div>
 
@@ -1164,7 +1210,12 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
                 <span style="font-size:12px;color:var(--text-subtle);font-weight:700;">kWh</span>
               </div>
             </div>
-            ${r.unitsConsumed != null ? `<div class="units-pill mono">↗ +${r.unitsConsumed.toFixed(1)} Units</div>` : ''}
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+              <div class="mono" style="font-size:11.5px;font-weight:800;color:${rating.color};background:${rating.color}20;border:1px solid ${rating.color}55;padding:3px 9px;border-radius:10px;">
+                ⚡ PF ${Number(r.powerFactor || 0).toFixed(3)}
+              </div>
+              ${r.unitsConsumed != null ? `<div class="units-pill mono">↗ +${r.unitsConsumed.toFixed(1)} Units</div>` : ''}
+            </div>
           </div>
 
           <div class="params-row">
@@ -1812,7 +1863,13 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     const now = new Date();
     const defDate = reading?.readingDate || formatDateDisplay(now);
     const defTime = reading?.readingTime || formatTimeDisplay(now);
-    const prevKwh = isEdit ? reading.previousKwh : (getCustomerReadings(cust.id)[0]?.kwh ?? null);
+    const custReadingsChron = state.readings
+      .filter(r => r.customerId === cust.id && (!isEdit || r.id !== reading.id))
+      .sort((a, b) => a.timestamp - b.timestamp);
+    const prevReadingObj = isEdit
+      ? (custReadingsChron.filter(r => r.timestamp <= reading.timestamp).pop() || null)
+      : (custReadingsChron[custReadingsChron.length - 1] || null);
+    const prevKwh = prevReadingObj?.kwh ?? (isEdit ? reading.previousKwh : null);
 
     openModal(
       isEdit ? t('रीडिंग संपादन (Edit Reading)', 'Edit Reading') : t(`नवीन मीटर रीडिंग (${cust.name})`, `Log Reading (${cust.name})`),
@@ -1850,7 +1907,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         </div>
 
         <div id="autoPfPreview" style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);padding:10px;border-radius:11px;font-size:12.5px;font-weight:700;">
-          ⚡ Auto PF: <span class="mono" id="autoPfVal">${reading ? reading.powerFactor.toFixed(3) : '0.000'}</span>
+          ⚡ ${prevReadingObj ? t('दैनिक Auto PF (ΔkWh/ΔkVAh):', 'Period Auto PF (ΔkWh/ΔkVAh):') : 'Auto PF:'} <span class="mono" id="autoPfVal">${reading ? reading.powerFactor.toFixed(3) : '0.000'}</span>
         </div>
 
         <div class="field-group">
@@ -1867,8 +1924,9 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     const updatePreview = () => {
       const kwh = parseNumber(document.getElementById('rKwh').value) || 0;
       const kvarh = parseNumber(document.getElementById('rKvarh').value) || 0;
+      const kvarhLead = Math.max(0, parseNumber(document.getElementById('rKvarhLead').value) || 0);
       const kvah = parseNumber(document.getElementById('rKvah').value) || 0;
-      const autoPf = calculateAutoPf(kwh, kvarh, kvah);
+      const autoPf = calculatePeriodPf(kwh, kvarh, kvarhLead, kvah, prevReadingObj);
       document.getElementById('autoPfVal').textContent = autoPf.toFixed(3);
     };
     ['rKwh', 'rKvarh', 'rKvarhLead', 'rKvah'].forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
@@ -1881,9 +1939,9 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         return;
       }
       const kvarh = parseNumber(document.getElementById('rKvarh').value) || 0;
-      const kvarhLead = parseNumber(document.getElementById('rKvarhLead').value) || 0;
-      const kvah = parseNumber(document.getElementById('rKvah').value) || calculateKvahFromKvarh(kwh, kvarh);
-      const autoPf = calculateAutoPf(kwh, kvarh, kvah);
+      const kvarhLead = Math.max(0, parseNumber(document.getElementById('rKvarhLead').value) || 0);
+      const kvah = parseNumber(document.getElementById('rKvah').value) || calculateKvahFromKvarh(kwh, kvarh + kvarhLead);
+      const autoPf = calculatePeriodPf(kwh, kvarh, kvarhLead, kvah, prevReadingObj);
       const readingDate = formatDateDisplay(parseFlexibleDate(document.getElementById('rDate').value));
       const readingTime = normalizeTime(document.getElementById('rTime').value);
       const timestamp = dateTimeToMillis(readingDate, readingTime);
@@ -2680,6 +2738,10 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     currentUser = user;
     saveSession(user);
     state = loadState();
+    for (const c of state.customers) {
+      recalculateCustomerDeltas(c.id);
+    }
+    saveState();
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('appContainer').classList.remove('hidden');
     showAuthError('');

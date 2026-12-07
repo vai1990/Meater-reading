@@ -98,20 +98,31 @@ fun AddReadingDialog(
     // Derived values
     val currentKwh = kwhText.toDoubleOrNull() ?: 0.0
     val currentKvarh = kvarhText.toDoubleOrNull() ?: 0.0
+    val currentKvarhLead = (kvarhLeadText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
     val currentKvah = kvahText.toDoubleOrNull() ?: 0.0
 
-    // Auto-compute PF if enabled
+    val effectivePrevReading = if (readingToEdit == null && previousReading != null && previousReading.customerId == selectedCustomer?.id) {
+        previousReading
+    } else null
+
+    // Auto-compute Period PF (ΔkWh / ΔkVAh) if enabled
     val calculatedPf = if (isAutoPf) {
-        if (currentKvah > 0.0 && currentKwh > 0.0) {
-            PowerFactorCalculator.calculatePf(currentKwh, currentKvah)
-        } else if (currentKwh > 0.0 && currentKvarh > 0.0) {
-            val estimatedKvah = PowerFactorCalculator.calculateKvahFromKvarh(currentKwh, currentKvarh)
-            PowerFactorCalculator.calculatePf(currentKwh, estimatedKvah)
+        if (currentKwh > 0.0 && (currentKvah > 0.0 || currentKvarh > 0.0 || currentKvarhLead > 0.0)) {
+            PowerFactorCalculator.calculatePeriodPf(
+                kwh = currentKwh,
+                kvarhLag = currentKvarh,
+                kvarhLead = currentKvarhLead,
+                kvah = currentKvah,
+                prevKwh = effectivePrevReading?.kwh,
+                prevKvarhLag = effectivePrevReading?.kvarh,
+                prevKvarhLead = effectivePrevReading?.kvarhLead,
+                prevKvah = effectivePrevReading?.kvah
+            )
         } else {
             0.95
         }
     } else {
-        manualPfText.toDoubleOrNull() ?: 0.95
+        (manualPfText.toDoubleOrNull() ?: 0.95).coerceIn(0.0, 1.0)
     }
 
     val prevKwh = if (readingToEdit != null && selectedCustomer?.id == readingToEdit.customerId) {
@@ -439,7 +450,16 @@ fun AddReadingDialog(
                     }
 
                     val finalPf = if (isAutoPf) {
-                        if (kvahVal > 0.0) PowerFactorCalculator.calculatePf(kwhVal, kvahVal) else 0.95
+                        PowerFactorCalculator.calculatePeriodPf(
+                            kwh = kwhVal,
+                            kvarhLag = kvarhVal,
+                            kvarhLead = kvarhLeadVal,
+                            kvah = kvahVal,
+                            prevKwh = effectivePrevReading?.kwh,
+                            prevKvarhLag = effectivePrevReading?.kvarh,
+                            prevKvarhLead = effectivePrevReading?.kvarhLead,
+                            prevKvah = effectivePrevReading?.kvah
+                        )
                     } else {
                         (manualPfText.toDoubleOrNull() ?: 0.95).coerceIn(0.0, 1.0)
                     }
