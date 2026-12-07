@@ -68,12 +68,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -129,10 +133,24 @@ fun HomeScreen(
     var readingToDelete by remember { mutableStateOf<MeterReading?>(null) }
     var isSearchExpanded by remember { mutableStateOf(false) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     LaunchedEffect(Unit) {
         viewModel.loadBranding(context)
         viewModel.initializeSheetSyncAndImportBundled(context)
         viewModel.checkForAppUpdate(context, isManual = false)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.checkForAppUpdate(context, isManual = false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     LaunchedEffect(uiState.statusMessage) {
@@ -604,6 +622,63 @@ fun HomeScreen(
                             contentPadding = PaddingValues(start = horizontalPad, end = horizontalPad, top = 12.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                    // 00a. One-Tap App Update Available Banner
+                    val bannerUpdate = uiState.availableUpdate
+                    if (bannerUpdate != null) {
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("dashboard_update_banner"),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CloudDownload,
+                                        contentDescription = "Update Available",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (isHindi) "नवीन अ‍ॅप अपडेट उपलब्ध!" else "New App Update Available!",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = "${bannerUpdate.releaseName} • ${bannerUpdate.publishedAtFormatted}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        )
+                                    }
+                                    Button(
+                                        onClick = {
+                                            AppUpdateChecker.openReleaseInBrowser(context, bannerUpdate.downloadUrl)
+                                        },
+                                        modifier = Modifier.testTag("banner_download_update_button"),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isHindi) "अपडेट करा" else "Update",
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // 00. 1-Tap App Look / Theme Switcher Strip (अॅपचा लूक १-क्लिकमध्ये बदला)
                     item {
                         Card(
@@ -1348,9 +1423,9 @@ fun HomeScreen(
         )
     }
 
-    // App Update Available Dialog (Opens GitHub Release Page safely in browser)
+    // App Update Available Dialog (Starts direct APK download safely in external browser)
     val updateInfo = uiState.availableUpdate
-    if (updateInfo != null) {
+    if (uiState.showUpdateDialog && updateInfo != null) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissAvailableUpdate(context, rememberDismissal = false) },
             icon = {
@@ -1381,23 +1456,35 @@ fun HomeScreen(
                     )
                     Text(
                         text = if (isHindi) {
-                            "नवीन APK डाउनलोड करण्यासाठी खालील बटण दाबा. ब्राउझरमध्ये GitHub Release पेज उघडेल — तुमचा जुना डेटा सुरक्षित राहील."
+                            "खालील 'नवीन APK डाउनलोड करा' बटण दाबल्यावर ब्राउझरमधून थेट नवीन APK डाउनलोड सुरू होईल. डाउनलोड पूर्ण झाल्यावर फाईलवर टॅप करून Install करा — तुमचा सर्व डेटा सुरक्षित राहील."
                         } else {
-                            "Tap below to open the GitHub Release page in your browser and install the latest APK safely without losing data."
+                            "Tap 'Download APK' to start downloading the latest APK directly in your browser. Tap the downloaded file to update safely without losing data."
                         },
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    TextButton(
+                        onClick = {
+                            AppUpdateChecker.openReleaseInBrowser(context, updateInfo.releasePageUrl)
+                        },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+                        modifier = Modifier.testTag("open_release_notes_button")
+                    ) {
+                        Text(
+                            text = if (isHindi) "GitHub Release पेज पहा ↗" else "View GitHub Release Page ↗",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        AppUpdateChecker.openReleaseInBrowser(context, updateInfo.releasePageUrl)
+                        AppUpdateChecker.openReleaseInBrowser(context, updateInfo.downloadUrl)
                         viewModel.dismissAvailableUpdate(context, rememberDismissal = false)
                     },
                     modifier = Modifier.testTag("update_now_button")
                 ) {
-                    Text(if (isHindi) "अपडेट पेज उघडा" else "Open Update Page")
+                    Text(if (isHindi) "नवीन APK डाउनलोड करा" else "Download APK")
                 }
             },
             dismissButton = {

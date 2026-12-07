@@ -95,6 +95,7 @@ data class MeterUiState(
     val showGoogleSheetSyncDialog: Boolean = false,
     val isSheetSyncing: Boolean = false,
     val availableUpdate: AppUpdateInfo? = null,
+    val showUpdateDialog: Boolean = false,
     val isCheckingUpdate: Boolean = false
 )
 
@@ -113,6 +114,7 @@ class MeterViewModel(
     val uiState: StateFlow<MeterUiState> = _uiState.asStateFlow()
 
     private var readingsJob: Job? = null
+    private var lastAutoUpdateCheckMillis: Long = 0L
 
     init {
         // Observe customers
@@ -1656,6 +1658,11 @@ class MeterViewModel(
 
     fun checkForAppUpdate(context: Context, isManual: Boolean = false) {
         if (_uiState.value.isCheckingUpdate) return
+        val now = System.currentTimeMillis()
+        if (!isManual && (now - lastAutoUpdateCheckMillis) < 5 * 60 * 1000L) {
+            return
+        }
+        lastAutoUpdateCheckMillis = now
         val appContext = context.applicationContext
         viewModelScope.launch {
             _uiState.update { it.copy(isCheckingUpdate = true) }
@@ -1668,13 +1675,16 @@ class MeterViewModel(
                     _uiState.update {
                         it.copy(
                             isCheckingUpdate = false,
-                            availableUpdate = updateInfo
+                            availableUpdate = updateInfo,
+                            showUpdateDialog = true
                         )
                     }
                 } else {
                     _uiState.update {
                         it.copy(
                             isCheckingUpdate = false,
+                            availableUpdate = null,
+                            showUpdateDialog = false,
                             statusMessage = if (isManual) {
                                 "तुमचे अ‍ॅप आधीच लेटेस्ट व्हर्जनवर आहे! (App is up to date)"
                             } else {
@@ -1701,9 +1711,23 @@ class MeterViewModel(
     fun dismissAvailableUpdate(context: Context, rememberDismissal: Boolean = true) {
         val current = _uiState.value.availableUpdate
         if (rememberDismissal && current != null) {
-            AppUpdateChecker.dismissReleaseTag(context.applicationContext, current.tagName)
+            AppUpdateChecker.dismissUpdate(context.applicationContext, current.updateKey)
         }
-        _uiState.update { it.copy(availableUpdate = null) }
+        _uiState.update { it.copy(showUpdateDialog = false) }
+    }
+
+    fun dismissUpdateBanner(context: Context) {
+        val current = _uiState.value.availableUpdate
+        if (current != null) {
+            AppUpdateChecker.dismissUpdate(context.applicationContext, current.updateKey)
+        }
+        _uiState.update { it.copy(availableUpdate = null, showUpdateDialog = false) }
+    }
+
+    fun openUpdateDialog() {
+        if (_uiState.value.availableUpdate != null) {
+            _uiState.update { it.copy(showUpdateDialog = true) }
+        }
     }
 
     fun toggleSortOrder() {
