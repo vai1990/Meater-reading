@@ -1647,7 +1647,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         else if (act === 'go-history') { state.currentTab = 1; render(); }
         else if (act === 'toggle-sort') { state.sortDesc = !state.sortDesc; render(); }
         else if (act === 'export-csv') exportSelectedCustomerCsv();
-        else if (act === 'print-pdf') window.print();
+        else if (act === 'print-pdf') printSelectedCustomerPdf();
         else if (act === 'backup-json') exportBackupJson();
         else if (act === 'open-account') openAccountModal();
         else if (act === 'cloud-sync-now') syncCloudNow(false);
@@ -2208,6 +2208,92 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     const safeName = cust.name.replace(/[^a-zA-Z0-9_-]/g, '_');
     downloadFile(`SmartMeter_${safeName}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
     showToast(t('Excel / CSV फाईल डाउनलोड झाली!', 'Excel CSV downloaded!'));
+  }
+
+  function printSelectedCustomerPdf() {
+    const cust = getSelectedCustomer();
+    if (!cust) { showToast(t('कोणताही ग्राहक निवडलेला नाही.', 'No customer selected.')); return; }
+    const rows = getFilteredReadings(cust.id);
+    if (!rows.length) { showToast(t('PDF साठी रीडिंग्स नाहीत.', 'No readings to print.')); return; }
+
+    const totalUnits = rows.reduce((s, r) => s + (r.unitsConsumed || 0), 0);
+    const avgPf = rows.reduce((s, r) => s + (Number(r.powerFactor) || 0), 0) / rows.length;
+    const avgRating = getPfRating(avgPf);
+    const nowStr = new Date().toLocaleString();
+
+    const tableRows = rows.map((r, idx) => {
+      const pf = Number(r.powerFactor || 0);
+      const rating = getPfRating(pf);
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${esc(r.readingDate)} ${esc(String(r.readingTime || '').slice(0, 5))}</td>
+          <td class="num"><strong>${Number(r.kwh || 0).toFixed(1)}</strong></td>
+          <td class="num">${Number(r.kvarh || 0).toFixed(1)}</td>
+          <td class="num">${Number(r.kvarhLead || 0).toFixed(1)}</td>
+          <td class="num">${Number(r.kvah || 0).toFixed(1)}</td>
+          <td class="num" style="color:${rating.color};font-weight:700;">${pf.toFixed(3)}</td>
+          <td>${esc(r.remarks || '-')}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="mr"><head><meta charset="UTF-8" />
+<title>Meter Report - ${esc(cust.name)}</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  body { font-family: 'Noto Sans Devanagari', 'Inter', Arial, sans-serif; color: #141821; margin: 0; font-size: 11px; }
+  .banner { background: #0061a4; color: #fff; padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; }
+  .banner h1 { margin: 0; font-size: 15px; }
+  .banner p { margin: 4px 0 0; font-size: 10.5px; color: #d1e4ff; }
+  .box { background: #f5f8fd; border: 1px solid #dce2eb; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th { background: #e6f0ff; color: #141821; text-align: left; padding: 6px 5px; font-size: 10px; border-bottom: 1.5px solid #cbd5e1; }
+  td { padding: 5px; border-bottom: 1px solid #e2e8f0; font-size: 10px; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .num { font-family: 'JetBrains Mono', monospace; }
+  .signs { display: flex; justify-content: space-between; margin-top: 34px; font-size: 10px; }
+  .sign-line { border-top: 1px solid #94a3b8; width: 180px; padding-top: 5px; text-align: center; }
+</style></head><body>
+  <div class="banner">
+    <h1>METERREAD PRO — DAILY METER READING REPORT</h1>
+    <p>दैनिक मीटर रीडिंग व पॉवर फॅक्टर रिपोर्ट  |  Generated: ${esc(nowStr)}</p>
+  </div>
+  <div class="box">
+    <div><strong>Name / नाव:</strong> ${esc(cust.name)}</div>
+    <div><strong>Meter No. / मीटर:</strong> ${esc(cust.meterNumber || '-')}</div>
+    <div><strong>Address / पत्ता:</strong> ${esc(cust.address || '-')}</div>
+    <div><strong>Connection / Load:</strong> ${esc(cust.connectionType || '-')} (${esc(cust.sanctionedLoad || '-')})</div>
+  </div>
+  <div class="box">
+    <div><strong>Total Records:</strong> ${rows.length} days</div>
+    <div><strong>Average Power Factor:</strong> <span class="num" style="color:${avgRating.color};font-weight:700;">${avgPf.toFixed(3)} (${esc(avgRating.short)})</span></div>
+    <div><strong>Total Units Consumed:</strong> <span class="num" style="color:#0061a4;font-weight:700;">${totalUnits.toFixed(1)} kWh</span></div>
+    <div><strong>Report Date:</strong> ${esc(nowStr)}</div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Date &amp; Time</th><th>kWh</th><th>kVArh Lag</th><th>kVArh Lead</th><th>kVAh</th><th>PF</th><th>Remark</th></tr>
+    </thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+  <div class="signs">
+    <div class="sign-line">ग्राहकाची स्वाक्षरी (Consumer Signature)</div>
+    <div class="sign-line">मीटर रीडर स्वाक्षरी (Meter Reader)</div>
+  </div>
+</body></html>`;
+
+    const win = window.open('', '_blank', 'width=860,height=920');
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 250);
   }
 
   function exportBackupJson() {
