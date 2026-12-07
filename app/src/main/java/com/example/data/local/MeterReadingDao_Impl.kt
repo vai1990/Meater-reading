@@ -26,7 +26,7 @@ public class MeterReadingDao_Impl(
         this.__db = __db
         this.__insertAdapterOfMeterReading = object : EntityInsertAdapter<MeterReading>() {
             protected override fun createQuery(): String =
-                "INSERT OR REPLACE INTO `meter_readings` (`id`,`customerId`,`readingDate`,`readingTime`,`timestamp`,`kwh`,`kvarh`,`kvah`,`powerFactor`,`isPfAutoCalculated`,`previousKwh`,`unitsConsumed`,`remarks`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?)"
+                "INSERT OR REPLACE INTO `meter_readings` (`id`,`customerId`,`readingDate`,`readingTime`,`timestamp`,`kwh`,`kvarh`,`kvarhLead`,`kvah`,`powerFactor`,`isPfAutoCalculated`,`previousKwh`,`unitsConsumed`,`remarks`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
             protected override fun bind(statement: SQLiteStatement, entity: MeterReading) {
                 statement.bindLong(1, entity.id)
@@ -36,23 +36,24 @@ public class MeterReadingDao_Impl(
                 statement.bindLong(5, entity.timestamp)
                 statement.bindDouble(6, entity.kwh)
                 statement.bindDouble(7, entity.kvarh)
-                statement.bindDouble(8, entity.kvah)
-                statement.bindDouble(9, entity.powerFactor)
+                statement.bindDouble(8, entity.kvarhLead)
+                statement.bindDouble(9, entity.kvah)
+                statement.bindDouble(10, entity.powerFactor)
                 val _tmp: Int = if (entity.isPfAutoCalculated) 1 else 0
-                statement.bindLong(10, _tmp.toLong())
+                statement.bindLong(11, _tmp.toLong())
                 val _tmpPreviousKwh: Double? = entity.previousKwh
                 if (_tmpPreviousKwh == null) {
-                    statement.bindNull(11)
+                    statement.bindNull(12)
                 } else {
-                    statement.bindDouble(11, _tmpPreviousKwh)
+                    statement.bindDouble(12, _tmpPreviousKwh)
                 }
                 val _tmpUnitsConsumed: Double? = entity.unitsConsumed
                 if (_tmpUnitsConsumed == null) {
-                    statement.bindNull(12)
+                    statement.bindNull(13)
                 } else {
-                    statement.bindDouble(12, _tmpUnitsConsumed)
+                    statement.bindDouble(13, _tmpUnitsConsumed)
                 }
-                statement.bindText(13, entity.remarks)
+                statement.bindText(14, entity.remarks)
             }
         }
         this.__deleteAdapterOfMeterReading = object : EntityDeleteOrUpdateAdapter<MeterReading>() {
@@ -64,7 +65,7 @@ public class MeterReadingDao_Impl(
         }
         this.__updateAdapterOfMeterReading = object : EntityDeleteOrUpdateAdapter<MeterReading>() {
             protected override fun createQuery(): String =
-                "UPDATE OR ABORT `meter_readings` SET `id` = ?,`customerId` = ?,`readingDate` = ?,`readingTime` = ?,`timestamp` = ?,`kwh` = ?,`kvarh` = ?,`kvah` = ?,`powerFactor` = ?,`isPfAutoCalculated` = ?,`previousKwh` = ?,`unitsConsumed` = ?,`remarks` = ? WHERE `id` = ?"
+                "UPDATE OR ABORT `meter_readings` SET `id` = ?,`customerId` = ?,`readingDate` = ?,`readingTime` = ?,`timestamp` = ?,`kwh` = ?,`kvarh` = ?,`kvarhLead` = ?,`kvah` = ?,`powerFactor` = ?,`isPfAutoCalculated` = ?,`previousKwh` = ?,`unitsConsumed` = ?,`remarks` = ? WHERE `id` = ?"
 
             protected override fun bind(statement: SQLiteStatement, entity: MeterReading) {
                 statement.bindLong(1, entity.id)
@@ -74,24 +75,25 @@ public class MeterReadingDao_Impl(
                 statement.bindLong(5, entity.timestamp)
                 statement.bindDouble(6, entity.kwh)
                 statement.bindDouble(7, entity.kvarh)
-                statement.bindDouble(8, entity.kvah)
-                statement.bindDouble(9, entity.powerFactor)
+                statement.bindDouble(8, entity.kvarhLead)
+                statement.bindDouble(9, entity.kvah)
+                statement.bindDouble(10, entity.powerFactor)
                 val _tmp: Int = if (entity.isPfAutoCalculated) 1 else 0
-                statement.bindLong(10, _tmp.toLong())
+                statement.bindLong(11, _tmp.toLong())
                 val _tmpPreviousKwh: Double? = entity.previousKwh
                 if (_tmpPreviousKwh == null) {
-                    statement.bindNull(11)
+                    statement.bindNull(12)
                 } else {
-                    statement.bindDouble(11, _tmpPreviousKwh)
+                    statement.bindDouble(12, _tmpPreviousKwh)
                 }
                 val _tmpUnitsConsumed: Double? = entity.unitsConsumed
                 if (_tmpUnitsConsumed == null) {
-                    statement.bindNull(12)
+                    statement.bindNull(13)
                 } else {
-                    statement.bindDouble(12, _tmpUnitsConsumed)
+                    statement.bindDouble(13, _tmpUnitsConsumed)
                 }
-                statement.bindText(13, entity.remarks)
-                statement.bindLong(14, entity.id)
+                statement.bindText(14, entity.remarks)
+                statement.bindLong(15, entity.id)
             }
         }
     }
@@ -116,6 +118,7 @@ public class MeterReadingDao_Impl(
         val _columnIndexOfTimestamp: Int = getColumnIndexOrThrow(_stmt, "timestamp")
         val _columnIndexOfKwh: Int = getColumnIndexOrThrow(_stmt, "kwh")
         val _columnIndexOfKvarh: Int = getColumnIndexOrThrow(_stmt, "kvarh")
+        val _columnIndexOfKvarhLead: Int = getColumnIndexOrThrow(_stmt, "kvarhLead")
         val _columnIndexOfKvah: Int = getColumnIndexOrThrow(_stmt, "kvah")
         val _columnIndexOfPowerFactor: Int = getColumnIndexOrThrow(_stmt, "powerFactor")
         val _columnIndexOfIsPfAutoCalculated: Int = getColumnIndexOrThrow(_stmt, "isPfAutoCalculated")
@@ -130,6 +133,7 @@ public class MeterReadingDao_Impl(
         val _tmpTimestamp: Long = _stmt.getLong(_columnIndexOfTimestamp)
         val _tmpKwh: Double = _stmt.getDouble(_columnIndexOfKwh)
         val _tmpKvarh: Double = _stmt.getDouble(_columnIndexOfKvarh)
+        val _tmpKvarhLead: Double = _stmt.getDouble(_columnIndexOfKvarhLead)
         val _tmpKvah: Double = _stmt.getDouble(_columnIndexOfKvah)
         val _tmpPowerFactor: Double = _stmt.getDouble(_columnIndexOfPowerFactor)
         val _tmpIsPfAutoCalculated: Boolean = _stmt.getLong(_columnIndexOfIsPfAutoCalculated).toInt() != 0
@@ -138,19 +142,20 @@ public class MeterReadingDao_Impl(
         val _tmpRemarks: String = _stmt.getText(_columnIndexOfRemarks)
 
         return MeterReading(
-            _tmpId,
-            _tmpCustomerId,
-            _tmpReadingDate,
-            _tmpReadingTime,
-            _tmpTimestamp,
-            _tmpKwh,
-            _tmpKvarh,
-            _tmpKvah,
-            _tmpPowerFactor,
-            _tmpIsPfAutoCalculated,
-            _tmpPreviousKwh,
-            _tmpUnitsConsumed,
-            _tmpRemarks
+            id = _tmpId,
+            customerId = _tmpCustomerId,
+            readingDate = _tmpReadingDate,
+            readingTime = _tmpReadingTime,
+            timestamp = _tmpTimestamp,
+            kwh = _tmpKwh,
+            kvarh = _tmpKvarh,
+            kvarhLead = _tmpKvarhLead,
+            kvah = _tmpKvah,
+            powerFactor = _tmpPowerFactor,
+            isPfAutoCalculated = _tmpIsPfAutoCalculated,
+            previousKwh = _tmpPreviousKwh,
+            unitsConsumed = _tmpUnitsConsumed,
+            remarks = _tmpRemarks
         )
     }
 

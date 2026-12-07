@@ -23,17 +23,17 @@ public class AppDatabase_Impl : AppDatabase() {
 
     protected override fun createOpenDelegate(): RoomOpenDelegate {
         val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(
-            1,
-            "4d5b0c50162517ce7917023f206f0fa0",
-            "2da70a8034b1357e60f3006d3d8d4a01"
+            2,
+            "8e9f2c61a74b5d10c3e89104f2a7b6c5",
+            "6c1b4d82e3f90a27b5d1c8e4a9f03b12"
         ) {
             public override fun createAllTables(connection: SQLiteConnection) {
                 connection.execSQL("CREATE TABLE IF NOT EXISTS `customers` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `address` TEXT NOT NULL, `meterNumber` TEXT NOT NULL, `consumerNumber` TEXT NOT NULL, `phoneNumber` TEXT NOT NULL, `connectionType` TEXT NOT NULL, `sanctionedLoad` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
-                connection.execSQL("CREATE TABLE IF NOT EXISTS `meter_readings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `customerId` INTEGER NOT NULL, `readingDate` TEXT NOT NULL, `readingTime` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `kwh` REAL NOT NULL, `kvarh` REAL NOT NULL, `kvah` REAL NOT NULL, `powerFactor` REAL NOT NULL, `isPfAutoCalculated` INTEGER NOT NULL, `previousKwh` REAL, `unitsConsumed` REAL, `remarks` TEXT NOT NULL, FOREIGN KEY(`customerId`) REFERENCES `customers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+                connection.execSQL("CREATE TABLE IF NOT EXISTS `meter_readings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `customerId` INTEGER NOT NULL, `readingDate` TEXT NOT NULL, `readingTime` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `kwh` REAL NOT NULL, `kvarh` REAL NOT NULL, `kvarhLead` REAL NOT NULL DEFAULT 0.0, `kvah` REAL NOT NULL, `powerFactor` REAL NOT NULL, `isPfAutoCalculated` INTEGER NOT NULL, `previousKwh` REAL, `unitsConsumed` REAL, `remarks` TEXT NOT NULL, FOREIGN KEY(`customerId`) REFERENCES `customers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS `index_meter_readings_customerId` ON `meter_readings` (`customerId`)")
                 connection.execSQL("CREATE INDEX IF NOT EXISTS `index_meter_readings_timestamp` ON `meter_readings` (`timestamp`)")
                 connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-                connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4d5b0c50162517ce7917023f206f0fa0')")
+                connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8e9f2c61a74b5d10c3e89104f2a7b6c5')")
             }
 
             public override fun dropAllTables(connection: SQLiteConnection) {
@@ -91,6 +91,7 @@ public class AppDatabase_Impl : AppDatabase() {
                 _columnsMeterReadings.put("timestamp", TableInfo.Column("timestamp", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
                 _columnsMeterReadings.put("kwh", TableInfo.Column("kwh", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
                 _columnsMeterReadings.put("kvarh", TableInfo.Column("kvarh", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
+                _columnsMeterReadings.put("kvarhLead", TableInfo.Column("kvarhLead", "REAL", true, 0, "0.0", TableInfo.CREATED_FROM_ENTITY))
                 _columnsMeterReadings.put("kvah", TableInfo.Column("kvah", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
                 _columnsMeterReadings.put("powerFactor", TableInfo.Column("powerFactor", "REAL", true, 0, null, TableInfo.CREATED_FROM_ENTITY))
                 _columnsMeterReadings.put("isPfAutoCalculated", TableInfo.Column("isPfAutoCalculated", "INTEGER", true, 0, null, TableInfo.CREATED_FROM_ENTITY))

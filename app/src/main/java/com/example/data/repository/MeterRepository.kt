@@ -133,6 +133,7 @@ class MeterRepository(private val database: AppDatabase) {
                     existing.readingDate.trim().equals(reading.readingDate.trim(), ignoreCase = true) &&
                         abs(existing.kwh - reading.kwh) < 0.01 &&
                         abs(existing.kvarh - reading.kvarh) < 0.01 &&
+                        abs(existing.kvarhLead - reading.kvarhLead) < 0.01 &&
                         abs(existing.kvah - reading.kvah) < 0.01
                 }
 

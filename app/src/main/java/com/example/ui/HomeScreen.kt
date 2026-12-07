@@ -110,6 +110,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import com.example.ui.dialogs.KvarCalculatorDialog
 import com.example.ui.dialogs.PfGuideDialog
 import com.example.ui.theme.MyApplicationTheme
+import com.example.util.AppUpdateChecker
 import com.example.util.AppVisualTheme
 import com.example.util.PowerFactorCalculator
 import kotlinx.coroutines.launch
@@ -131,6 +132,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         viewModel.loadBranding(context)
         viewModel.initializeSheetSyncAndImportBundled(context)
+        viewModel.checkForAppUpdate(context, isManual = false)
     }
 
     LaunchedEffect(uiState.statusMessage) {
@@ -157,13 +159,14 @@ fun HomeScreen(
             onSelectCustomer = { viewModel.selectCustomer(it) },
             onAddNewCustomer = { viewModel.openCustomerDialog(null) },
             onBack = { viewModel.closeInputScreen() },
-            onSave = { date, time, timestamp, kwh, kvarh, kvah, pf, isAutoPf, remarks ->
+            onSave = { date, time, timestamp, kwh, kvarhLag, kvarhLead, kvah, pf, isAutoPf, remarks ->
                 viewModel.saveReading(
                     readingDate = date,
                     readingTime = time,
                     timestamp = timestamp,
                     kwh = kwh,
-                    kvarh = kvarh,
+                    kvarh = kvarhLag,
+                    kvarhLead = kvarhLead,
                     kvah = kvah,
                     powerFactor = pf,
                     isPfAutoCalculated = isAutoPf,
@@ -399,6 +402,27 @@ fun HomeScreen(
                                         viewModel.setCurrentTab(3)
                                     },
                                     modifier = Modifier.testTag("top_bar_drive_backup_button")
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (uiState.isCheckingUpdate) {
+                                                if (isHindi) "अपडेट तपासत आहे..." else "Checking for Update..."
+                                            } else {
+                                                if (isHindi) "अ‍ॅप अपडेट तपासा" else "Check for Update"
+                                            },
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    },
+                                    enabled = !uiState.isCheckingUpdate,
+                                    onClick = {
+                                        isMoreActionsExpanded = false
+                                        viewModel.checkForAppUpdate(context, isManual = true)
+                                    },
+                                    modifier = Modifier.testTag("top_bar_check_update_button")
                                 )
                                 androidx.compose.material3.DropdownMenuItem(
                                     text = { Text(if (isHindi) "लॉगआउट करा (Sign Out)" else "Sign Out", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error) },
@@ -1106,9 +1130,9 @@ fun HomeScreen(
                                     )
                                     Text(
                                         text = if (isHindi)
-                                            "१. ग्राहक निवडा किंवा Google Sheet सिंक करा → २. kWh, kVArh, kVAh नोंदवा → ३. ऑटो PF व आवश्यक kVAr पहा"
+                                            "१. ग्राहक निवडा किंवा Google Sheet सिंक करा → २. kWh, kVArh (Lag), kVArh (Lead), kVAh, Remark नोंदवा"
                                         else
-                                            "1. Select Customer or Sync Sheet → 2. Enter kWh, kVArh, kVAh → 3. View Auto PF & Required kVAr",
+                                            "1. Select Customer or Sync Sheet → 2. Enter kWh, kVArh (Lag), kVArh (Lead), kVAh & Remark",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1168,13 +1192,14 @@ fun HomeScreen(
             isHindi = isHindi,
             onSelectCustomer = { viewModel.selectCustomer(it) },
             onDismiss = { viewModel.closeAddReadingDialog() },
-            onSave = { date, time, timestamp, kwh, kvarh, kvah, pf, isAutoPf, remarks ->
+            onSave = { date, time, timestamp, kwh, kvarhLag, kvarhLead, kvah, pf, isAutoPf, remarks ->
                 viewModel.saveReading(
                     readingDate = date,
                     readingTime = time,
                     timestamp = timestamp,
                     kwh = kwh,
-                    kvarh = kvarh,
+                    kvarh = kvarhLag,
+                    kvarhLead = kvarhLead,
                     kvah = kvah,
                     powerFactor = pf,
                     isPfAutoCalculated = isAutoPf,
@@ -1318,6 +1343,69 @@ fun HomeScreen(
             dismissButton = {
                 OutlinedButton(onClick = { readingToDelete = null }) {
                     Text(if (isHindi) "रद्द करें" else "Cancel")
+                }
+            }
+        )
+    }
+
+    // App Update Available Dialog (Opens GitHub Release Page safely in browser)
+    val updateInfo = uiState.availableUpdate
+    if (updateInfo != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissAvailableUpdate(context, rememberDismissal = false) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = if (isHindi) "नवीन अ‍ॅप अपडेट उपलब्ध आहे!" else "New App Update Available!",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${updateInfo.releaseName} (${updateInfo.tagName})",
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = if (isHindi) "प्रकाशित: ${updateInfo.publishedAtFormatted}"
+                               else "Published: ${updateInfo.publishedAtFormatted}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = if (isHindi) {
+                            "नवीन APK डाउनलोड करण्यासाठी खालील बटण दाबा. ब्राउझरमध्ये GitHub Release पेज उघडेल — तुमचा जुना डेटा सुरक्षित राहील."
+                        } else {
+                            "Tap below to open the GitHub Release page in your browser and install the latest APK safely without losing data."
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        AppUpdateChecker.openReleaseInBrowser(context, updateInfo.releasePageUrl)
+                        viewModel.dismissAvailableUpdate(context, rememberDismissal = false)
+                    },
+                    modifier = Modifier.testTag("update_now_button")
+                ) {
+                    Text(if (isHindi) "अपडेट पेज उघडा" else "Open Update Page")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.dismissAvailableUpdate(context, rememberDismissal = true) },
+                    modifier = Modifier.testTag("update_later_button")
+                ) {
+                    Text(if (isHindi) "नंतर (Later)" else "Later")
                 }
             }
         )

@@ -226,6 +226,7 @@ async function pushReading(workspace, customer, reading, uid, displayName) {
 
   const safeKwh = Number(reading.kwh) > 0 ? Number(reading.kwh) : 0.01;
   const safeKvarh = Number(reading.kvarh) >= 0 ? Number(reading.kvarh) : 0;
+  const safeKvarhLead = Number(reading.kvarhLead) >= 0 ? Number(reading.kvarhLead) : 0;
   const safeKvah = Number(reading.kvah) > 0 ? Number(reading.kvah) : safeKwh;
   const safePf = Math.min(1, Math.max(0, Number(reading.powerFactor) || 0));
   const safePrevKwh = Math.max(0, Number(reading.previousKwh) || 0);
@@ -240,6 +241,7 @@ async function pushReading(workspace, customer, reading, uid, displayName) {
     readingTimestamp: ts,
     kwh: safeKwh,
     kvarh: safeKvarh,
+    kvarhLead: safeKvarhLead,
     kvah: safeKvah,
     powerFactor: safePf,
     isPfAutoCalculated: Boolean(reading.isPfAutoCalculated ?? true),

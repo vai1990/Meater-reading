@@ -110,7 +110,8 @@ fun MeterReadingInputScreen(
         time: String,
         timestamp: Long,
         kwh: Double,
-        kvarh: Double,
+        kvarhLag: Double,
+        kvarhLead: Double,
         kvah: Double,
         pf: Double,
         isAutoPf: Boolean,
@@ -132,6 +133,7 @@ fun MeterReadingInputScreen(
     var timeText by remember { mutableStateOf(readingToEdit?.readingTime ?: defaultTime) }
     var kwhInput by remember { mutableStateOf(readingToEdit?.kwh?.let { String.format(Locale.US, "%.2f", it) } ?: "") }
     var kvarhInput by remember { mutableStateOf(readingToEdit?.kvarh?.let { String.format(Locale.US, "%.2f", it) } ?: "") }
+    var kvarhLeadInput by remember { mutableStateOf(readingToEdit?.kvarhLead?.let { String.format(Locale.US, "%.2f", it) } ?: "") }
     var kvahInput by remember { mutableStateOf(readingToEdit?.kvah?.let { String.format(Locale.US, "%.2f", it) } ?: "") }
     var manualPfInput by remember { mutableStateOf(readingToEdit?.powerFactor?.let { String.format(Locale.US, "%.3f", it) } ?: "0.950") }
     var isAutoPf by remember { mutableStateOf(readingToEdit?.isPfAutoCalculated ?: true) }
@@ -148,6 +150,7 @@ fun MeterReadingInputScreen(
     // Numeric Parsed Values
     val parsedKwh = kwhInput.toDoubleOrNull()
     val parsedKvarh = kvarhInput.toDoubleOrNull()
+    val parsedKvarhLead = if (kvarhLeadInput.isBlank()) 0.0 else kvarhLeadInput.toDoubleOrNull()
     val parsedKvah = kvahInput.toDoubleOrNull()
     val parsedManualPf = manualPfInput.toDoubleOrNull()
 
@@ -193,12 +196,27 @@ fun MeterReadingInputScreen(
     val kvarhError by remember(kvarhInput, hasSubmittedOnce) {
         derivedStateOf {
             if (kvarhInput.isBlank()) {
-                if (hasSubmittedOnce) "kVArh रिडिंग आवश्यक आहे (kVArh is required)" else null
+                if (hasSubmittedOnce) "kVArh (Lag) रिडिंग आवश्यक आहे (kVArh Lag is required)" else null
             } else {
                 val v = kvarhInput.toDoubleOrNull()
                 when {
                     v == null -> "अवैध संख्या! फक्त अंकीय मूल्य टाका (Must be numeric e.g. 3450.0)"
-                    v < 0.0 -> "kVArh रिडिंग ऋण असू शकत नाही (Cannot be negative)"
+                    v < 0.0 -> "kVArh (Lag) रिडिंग ऋण असू शकत नाही (Cannot be negative)"
+                    else -> null
+                }
+            }
+        }
+    }
+
+    val kvarhLeadError by remember(kvarhLeadInput) {
+        derivedStateOf {
+            if (kvarhLeadInput.isBlank()) {
+                null
+            } else {
+                val v = kvarhLeadInput.toDoubleOrNull()
+                when {
+                    v == null -> "अवैध संख्या! फक्त अंकीय मूल्य टाका (Must be numeric e.g. 120.0)"
+                    v < 0.0 -> "kVArh (Lead) रिडिंग ऋण असू शकत नाही (Cannot be negative)"
                     else -> null
                 }
             }
@@ -241,6 +259,7 @@ fun MeterReadingInputScreen(
     val isFormValid = customer != null &&
             parsedKwh != null && parsedKwh > 0 &&
             parsedKvarh != null && parsedKvarh >= 0 &&
+            parsedKvarhLead != null && parsedKvarhLead >= 0 &&
             parsedKvah != null && parsedKvah > 0 &&
             (isAutoPf || (parsedManualPf != null && parsedManualPf in 0.0..1.0))
 
@@ -285,6 +304,7 @@ fun MeterReadingInputScreen(
                         onClick = {
                             kwhInput = ""
                             kvarhInput = ""
+                            kvarhLeadInput = ""
                             kvahInput = ""
                             manualPfInput = "0.950"
                             remarksInput = ""
@@ -711,31 +731,55 @@ fun MeterReadingInputScreen(
                 }
             }
 
-            // --- 2. REACTIVE ENERGY (kVArh) INPUT ---
+            // --- 2. REACTIVE ENERGY: kVArh (Lag) & kVArh (Lead) INPUTS ---
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     OutlinedTextField(
                         value = kvarhInput,
                         onValueChange = { kvarhInput = it },
-                        label = { Text("रिएक्टिव ऊर्जा (Reactive Energy kVArh) *") },
+                        label = { Text("kVArh (Lag) *") },
                         placeholder = { Text("उदा. 3450.00") },
-                        suffix = { Text("kVArh", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary) },
+                        suffix = { Text("Lag", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         isError = kvarhError != null,
                         supportingText = {
                             if (kvarhError != null) {
                                 Text(kvarhError!!, color = MaterialTheme.colorScheme.error)
                             } else {
-                                Text("मोटर व ट्रान्सफॉर्मरची रिअॅक्टिव्ह ऊर्जा (Numeric kVArh)")
+                                Text("इंडक्टिव्ह रिअॅक्टिव्ह ऊर्जा — kVArh (Lag)")
                             }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_form_kvarh"),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = kvarhLeadInput,
+                        onValueChange = { kvarhLeadInput = it },
+                        label = { Text("kVArh (Lead)") },
+                        placeholder = { Text("उदा. 0.00") },
+                        suffix = { Text("Lead", fontWeight = FontWeight.Bold, color = Color(0xFF0EA5E9)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        isError = kvarhLeadError != null,
+                        supportingText = {
+                            if (kvarhLeadError != null) {
+                                Text(kvarhLeadError!!, color = MaterialTheme.colorScheme.error)
+                            } else {
+                                Text("कॅपॅसिटिव्ह रिअॅक्टिव्ह ऊर्जा — kVArh (Lead) (रिकामे असल्यास 0.0)")
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_form_kvarh_lead"),
                         singleLine = true
                     )
                 }
@@ -1161,13 +1205,14 @@ fun MeterReadingInputScreen(
             Button(
                 onClick = {
                     hasSubmittedOnce = true
-                    if (isFormValid && parsedKwh != null && parsedKvarh != null && parsedKvah != null) {
+                    if (isFormValid && parsedKwh != null && parsedKvarh != null && parsedKvarhLead != null && parsedKvah != null) {
                         onSave(
                             dateText.trim(),
                             timeText.trim(),
                             System.currentTimeMillis(),
                             parsedKwh,
                             parsedKvarh,
+                            parsedKvarhLead,
                             parsedKvah,
                             calculatedPf,
                             isAutoPf,

@@ -496,7 +496,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     }
 
     if (headerIdx === -1) {
-      throw new Error(`शीट '${fallbackName}' मध्ये DATE, TIME, Kwh, KvArh, KvAh, PF कॉलम्स सापडले नाहीत.`);
+      throw new Error(`शीट '${fallbackName}' मध्ये DATE, TIME, kWh, kVArh (Lag), kVArh (Lead), kVAh, Remark कॉलम्स सापडले नाहीत.`);
     }
 
     let customerName = fallbackName.trim();
@@ -525,7 +525,11 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     const colDate = findCol('date', 'reading date', 'दिनांक', 'तारीख', 'dt');
     const colTime = findCol('time', 'reading time', 'वेळ', 'समय');
     const colKwh = findCol('kwh', 'current kwh', 'active energy');
-    const colKvarh = findCol('kvarh', 'reactive');
+    const colKvarhLead = findCol('kvarh (lead)', 'kvarh(lead)', 'kvarh lead', 'kvarh_lead', 'reactive lead', 'lead');
+    let colKvarh = findCol('kvarh (lag)', 'kvarh(lag)', 'kvarh lag', 'kvarh_lag', 'reactive lag', 'lag');
+    if (colKvarh === -1) {
+      colKvarh = headers.findIndex((h, idx) => idx !== colKvarhLead && (h.includes('kvarh') || h.includes('reactive')));
+    }
     const colKvah = findCol('kvah', 'apparent');
     const colPf = findCol('pf', 'power factor', 'p.f', 'p.f.', 'cos');
     const colRemarks = findCol('remark', 'remarks', 'note', 'notes', 'टिप्पणी', 'शेरा');
@@ -538,11 +542,12 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
       if (kwh === null) continue;
 
       const kvarh = parseNumber(cell(colKvarh)) ?? 0;
+      const kvarhLead = parseNumber(cell(colKvarhLead)) ?? 0;
       const kvah = parseNumber(cell(colKvah)) ?? calculateKvahFromKvarh(kwh, kvarh);
       const rawPf = cell(colPf);
       const rawRem = cell(colRemarks);
 
-      // Core rule: Auto-calculate PF + store Sheet PF in Remarks
+      // Core rule: Auto-calculate PF + preserve Remark (and Sheet PF if present)
       const autoPf = calculateAutoPf(kwh, kvarh, kvah);
       const remarks = buildSheetRemarks(rawPf, rawRem);
 
@@ -558,6 +563,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         timestamp,
         kwh,
         kvarh,
+        kvarhLead,
         kvah,
         powerFactor: autoPf,
         isPfAutoCalculated: true,
@@ -884,6 +890,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
           const changed =
             Math.abs(dup.kwh - sr.kwh) >= 0.01 ||
             Math.abs(dup.kvarh - sr.kvarh) >= 0.01 ||
+            Math.abs((dup.kvarhLead || 0) - (sr.kvarhLead || 0)) >= 0.01 ||
             Math.abs(dup.kvah - sr.kvah) >= 0.01 ||
             Math.abs(dup.powerFactor - sr.powerFactor) >= 0.001 ||
             (sr.remarks && dup.remarks !== sr.remarks);
@@ -891,6 +898,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
             dup.readingTime = sr.readingTime;
             dup.kwh = sr.kwh;
             dup.kvarh = sr.kvarh;
+            dup.kvarhLead = sr.kvarhLead || 0;
             dup.kvah = sr.kvah;
             dup.powerFactor = sr.powerFactor;
             dup.isPfAutoCalculated = true;
@@ -1160,25 +1168,23 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
 
           <div class="params-row">
             <div class="param-box">
-              <div class="param-lbl">kVArh (Reactive)</div>
-              <div class="param-val mono" style="color:var(--secondary);">${r.kvarh.toFixed(1)}</div>
+              <div class="param-lbl">kVArh (Lag)</div>
+              <div class="param-val mono" style="color:var(--secondary);">${Number(r.kvarh || 0).toFixed(1)}</div>
             </div>
             <div class="param-box">
-              <div class="param-lbl">kVAh (Apparent)</div>
-              <div class="param-val mono" style="color:var(--tertiary);">${r.kvah.toFixed(1)}</div>
+              <div class="param-lbl">kVArh (Lead)</div>
+              <div class="param-val mono" style="color:var(--primary);">${Number(r.kvarhLead || 0).toFixed(1)}</div>
             </div>
-            <div class="param-box" style="background:${rating.color}1E;border-color:${rating.color}4D;">
-              <div class="param-lbl">Auto PF (kWh/kVAh)</div>
-              <div class="param-val mono" style="color:${rating.color};">${r.powerFactor.toFixed(3)} <span style="font-size:10px;">${rating.short}</span></div>
+            <div class="param-box">
+              <div class="param-lbl">kVAh</div>
+              <div class="param-val mono" style="color:var(--tertiary);">${Number(r.kvah || 0).toFixed(1)}</div>
             </div>
           </div>
 
-          ${r.remarks ? `
-            <div class="remark-row">
-              <span><strong>${t('शेरा (Remark):', 'Remark:')}</strong> ${esc(r.remarks)}</span>
-              <span>${isExp ? '▲' : '▼'}</span>
-            </div>
-          ` : ''}
+          <div class="remark-row">
+            <span><strong>${t('शेरा (Remark):', 'Remark:')}</strong> ${esc(r.remarks || '-')}</span>
+            <span>${isExp ? '▲' : '▼'}</span>
+          </div>
 
           ${isExp ? `
             <div class="reading-drawer">
@@ -1324,8 +1330,8 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
             <div class="empty-icon">⚡</div>
             <div style="font-size:15px;font-weight:800;">${t('दैनंदिन मीटर रीडिंग फ्लो सुरू करा', 'Start Daily Meter Reading Flow')}</div>
             <div style="font-size:12.5px;color:var(--text-subtle);max-width:460px;line-height:1.5;">
-              ${t('१. ग्राहक निवडा किंवा Google Sheet सिंक करा → २. kWh, kVArh, kVAh नोंदवा → ३. ऑटो PF व आवश्यक kVAr पहा',
-                '1. Select Customer or Sync Google Sheet → 2. Log kWh, kVArh, kVAh → 3. View Auto PF & Required kVAr')}
+              ${t('१. ग्राहक निवडा किंवा Google Sheet सिंक करा → २. kWh, kVArh (Lag), kVArh (Lead), kVAh व Remark नोंदवा',
+                '1. Select Customer or Sync Google Sheet → 2. Log kWh, kVArh (Lag), kVArh (Lead), kVAh & Remark')}
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
               <button class="btn btn-emerald" type="button" data-action="open-sheet-dialog">📊 ${t('Google Sheet सिंक करा', 'Sync Google Sheet')}</button>
@@ -1697,9 +1703,9 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         </div>
 
         <div style="background:var(--surface-variant);padding:10px;border-radius:10px;font-size:11px;line-height:1.5;color:var(--text-muted);">
-          <strong style="color:var(--primary);">${t('PF व Remark नियम:', 'PF & Remark Rule:')}</strong><br/>
-          ${t('• शीटमधील PF कॉलमची किंमत अ‍ॅपच्या शेरा (Remark) मध्ये जतन होईल.<br/>• अ‍ॅपचा Power Factor आपोआप kWh, kVArh, kVAh वरून Auto-Feed होईल.',
-            '• The Sheet PF column is automatically saved into Remarks.<br/>• App Power Factor is auto-calculated and auto-fed from kWh, kVArh & kVAh.')}
+          <strong style="color:var(--primary);">${t('कॉलम फॉरमॅट (Column Format):', 'Column Format:')}</strong><br/>
+          ${t('• शीटमधील kWh, kVArh (Lag), kVArh (Lead), kVAh आणि Remark हे कॉलम्स थेट सिंक होतील.',
+            '• Sheet columns kWh, kVArh (Lag), kVArh (Lead), kVAh and Remark sync directly.')}
         </div>
       `,
       `<button class="btn btn-outline" type="button" id="cancelModalBtn">${t('बंद करा', 'Close')}</button>`
@@ -1822,19 +1828,24 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         </div>
 
         <div class="field-group">
-          <label class="field-label">${t('सक्रिय ऊर्जा kWh *', 'Active Energy (kWh) *')} ${prevKwh != null ? `(${t('मागील', 'Prev')}: ${prevKwh})` : ''}</label>
+          <label class="field-label">${t('kWh *', 'kWh *')} ${prevKwh != null ? `(${t('मागील', 'Prev')}: ${prevKwh})` : ''}</label>
           <input id="rKwh" class="input mono" type="number" step="any" value="${reading ? reading.kwh : ''}" placeholder="56250" />
         </div>
 
         <div class="grid-2">
           <div class="field-group">
-            <label class="field-label">kVArh (Reactive)</label>
+            <label class="field-label">kVArh (Lag)</label>
             <input id="rKvarh" class="input mono" type="number" step="any" value="${reading ? reading.kvarh : ''}" placeholder="25732" />
           </div>
           <div class="field-group">
-            <label class="field-label">kVAh (Apparent)</label>
-            <input id="rKvah" class="input mono" type="number" step="any" value="${reading ? reading.kvah : ''}" placeholder="72309" />
+            <label class="field-label">kVArh (Lead)</label>
+            <input id="rKvarhLead" class="input mono" type="number" step="any" value="${reading ? (reading.kvarhLead ?? 0) : ''}" placeholder="0" />
           </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">kVAh</label>
+          <input id="rKvah" class="input mono" type="number" step="any" value="${reading ? reading.kvah : ''}" placeholder="72309" />
         </div>
 
         <div id="autoPfPreview" style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);padding:10px;border-radius:11px;font-size:12.5px;font-weight:700;">
@@ -1842,8 +1853,8 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         </div>
 
         <div class="field-group">
-          <label class="field-label">${t('शेरा / शीट PF (Remark)', 'Remark / Sheet PF')}</label>
-          <input id="rRemarks" class="input" value="${esc(reading?.remarks || '')}" placeholder="उदा. PF: 653" />
+          <label class="field-label">${t('शेरा (Remark)', 'Remark')}</label>
+          <input id="rRemarks" class="input" value="${esc(reading?.remarks || '')}" placeholder="उदा. Normal reading" />
         </div>
       `,
       `
@@ -1859,7 +1870,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
       const autoPf = calculateAutoPf(kwh, kvarh, kvah);
       document.getElementById('autoPfVal').textContent = autoPf.toFixed(3);
     };
-    ['rKwh', 'rKvarh', 'rKvah'].forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
+    ['rKwh', 'rKvarh', 'rKvarhLead', 'rKvah'].forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
 
     document.getElementById('cancelReadBtn').onclick = closeModal;
     document.getElementById('saveReadBtn').onclick = () => {
@@ -1869,6 +1880,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         return;
       }
       const kvarh = parseNumber(document.getElementById('rKvarh').value) || 0;
+      const kvarhLead = parseNumber(document.getElementById('rKvarhLead').value) || 0;
       const kvah = parseNumber(document.getElementById('rKvah').value) || calculateKvahFromKvarh(kwh, kvarh);
       const autoPf = calculateAutoPf(kwh, kvarh, kvah);
       const readingDate = formatDateDisplay(parseFlexibleDate(document.getElementById('rDate').value));
@@ -1884,6 +1896,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         timestamp,
         kwh,
         kvarh,
+        kvarhLead,
         kvah,
         powerFactor: autoPf,
         isPfAutoCalculated: true,
@@ -2120,7 +2133,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
     if (!rows.length) { showToast(t('एक्सपोर्टसाठी रीडिंग्स नाहीत.', 'No readings to export.')); return; }
     const lines = [
       `"${cust.name.replace(/"/g, '""')}",,,,,,`,
-      'DATE,TIME,Kwh,KvArh,KvAh,Auto_PF,Units_Consumed,Remarks'
+      'DATE,TIME,kWh,kVArh (Lag),kVArh (Lead),kVAh,Remark'
     ];
     for (const r of rows) {
       lines.push([
@@ -2128,9 +2141,8 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         r.readingTime,
         r.kwh,
         r.kvarh,
+        r.kvarhLead ?? 0,
         r.kvah,
-        r.powerFactor.toFixed(3),
-        r.unitsConsumed ?? '',
         `"${String(r.remarks || '').replace(/"/g, '""')}"`
       ].join(','));
     }
@@ -2234,6 +2246,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
       const ts = Number(cr.readingTimestamp) || dateTimeToMillis(cr.readingDate, cr.readingTime);
       const kwh = Number(cr.kwh) || 0;
       const kvarh = Number(cr.kvarh) || 0;
+      const kvarhLead = Number(cr.kvarhLead) || 0;
       const kvah = Number(cr.kvah) || calculateKvahFromKvarh(kwh, kvarh);
       const pf = Number(cr.powerFactor) > 0 ? Number(cr.powerFactor) : calculateAutoPf(kwh, kvarh, kvah);
 
@@ -2255,6 +2268,7 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
           timestamp: ts,
           kwh,
           kvarh,
+          kvarhLead,
           kvah,
           powerFactor: pf,
           isPfAutoCalculated: cr.isPfAutoCalculated !== false,
@@ -2264,9 +2278,16 @@ DATE,TIME,Kwh,KvArh,KvAh,PF
         });
         touchedCustIds.add(cust.id);
         changed = true;
-      } else if (!state.readings[matchIdx].cloudId && cr.id) {
-        state.readings[matchIdx].cloudId = cr.id;
-        changed = true;
+      } else {
+        const existing = state.readings[matchIdx];
+        if (!existing.cloudId && cr.id) {
+          existing.cloudId = cr.id;
+          changed = true;
+        }
+        if (Math.abs((Number(existing.kvarhLead) || 0) - kvarhLead) >= 0.01) {
+          existing.kvarhLead = kvarhLead;
+          changed = true;
+        }
       }
     }
 

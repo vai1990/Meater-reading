@@ -397,7 +397,15 @@ object GoogleSheetSyncHelper {
         val colDate = findCol("date", "reading date", "दिनांक", "तारीख", "dt")
         val colTime = findCol("time", "reading time", "वेळ", "समय")
         val colKwh = findCol("kwh", "current kwh", "active energy", "kw h", "kw-h")
-        val colKvarh = findCol("kvarh", "reactive", "kvar h", "kvar-h")
+        val colKvarhLead = findCol("kvarh (lead)", "kvarh(lead)", "kvarh lead", "kvarh_lead", "kvarh-lead", "lead")
+        val colKvarhLagExact = findCol("kvarh (lag)", "kvarh(lag)", "kvarh lag", "kvarh_lag", "kvarh-lag", "lag")
+        val colKvarh = if (colKvarhLagExact != -1) {
+            colKvarhLagExact
+        } else {
+            headerTokens.indexOfFirst { tok ->
+                tok.contains("kvarh") || tok.contains("reactive") || tok.contains("kvar h") || tok.contains("kvar-h")
+            }.takeIf { it != colKvarhLead } ?: -1
+        }
         val colKvah = findCol("kvah", "apparent", "kva h", "kva-h")
         val colPf = findCol("pf", "power factor", "p.f", "p.f.", "cos")
         val colRemarks = findCol("remark", "remarks", "note", "notes", "टिप्पणी", "शेरा")
@@ -412,16 +420,16 @@ object GoogleSheetSyncHelper {
             val rawTime = cell(colTime).ifBlank { "08:30:00 AM" }
             val kwhVal = parseNumericValue(cell(colKwh)) ?: continue
             val kvarhVal = parseNumericValue(cell(colKvarh)) ?: 0.0
+            val kvarhLeadVal = (parseNumericValue(cell(colKvarhLead)) ?: 0.0).coerceAtLeast(0.0)
             val kvahVal = parseNumericValue(cell(colKvah)) ?: PowerFactorCalculator.calculateKvahFromKvarh(kwhVal, kvarhVal)
 
             val rawPfStr = cell(colPf)
             val rawRemarkStr = cell(colRemarks)
 
-            // User requirement: "मला शीटमधील PF अॅपच्या Remark मध्ये पाहिजे आणि PF ऑटो फीड झाला पाहिजे"
-            // 1. Auto-feed / auto-calculate Power Factor from kWh, kVArh, and kVAh
+            // 1. Auto-calculate Power Factor from kWh, kVArh (Lag), and kVAh
             val autoCalculatedPf = PowerFactorCalculator.calculateAutoPf(kwhVal, kvarhVal, kvahVal)
 
-            // 2. Store the Sheet's PF column value inside the App's Remarks field
+            // 2. Store Sheet Remark (plus Sheet PF if present)
             val combinedRemarks = buildSheetRemarks(rawPfStr, rawRemarkStr, autoCalculatedPf)
 
             val normalizedDate = normalizeDateDisplay(rawDate)
@@ -437,6 +445,7 @@ object GoogleSheetSyncHelper {
                     timestamp = timestamp,
                     kwh = kwhVal,
                     kvarh = kvarhVal,
+                    kvarhLead = kvarhLeadVal,
                     kvah = kvahVal,
                     powerFactor = autoCalculatedPf,
                     isPfAutoCalculated = true,

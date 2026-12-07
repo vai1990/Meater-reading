@@ -70,6 +70,7 @@ service cloud.firestore {
              data.readingTimestamp is int && data.readingTimestamp >= 0 &&
              isNumber(data.kwh) && data.kwh > 0 &&
              isNumber(data.kvarh) && data.kvarh >= 0 &&
+             (!('kvarhLead' in data) || (isNumber(data.kvarhLead) && data.kvarhLead >= 0)) &&
              isNumber(data.kvah) && data.kvah > 0 &&
              isNumber(data.powerFactor) && data.powerFactor >= 0 && data.powerFactor <= 1.0 &&
              data.isPfAutoCalculated is bool &&
@@ -181,7 +182,7 @@ service cloud.firestore {
                        incoming().keys().hasOnly([
                          'workspaceId', 'ownerId', 'createdByName', 'memberUids',
                          'customerMeterNumber', 'customerName', 'readingDate', 'readingTime',
-                         'readingTimestamp', 'kwh', 'kvarh', 'kvah', 'powerFactor',
+                         'readingTimestamp', 'kwh', 'kvarh', 'kvarhLead', 'kvah', 'powerFactor',
                          'isPfAutoCalculated', 'previousKwh', 'unitsConsumed', 'remarks',
                          'createdAt', 'updatedAt'
                        ]) &&
@@ -204,7 +205,7 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'memberUids', 'customerMeterNumber', 'customerName',
                          'readingDate', 'readingTime', 'readingTimestamp',
-                         'kwh', 'kvarh', 'kvah', 'powerFactor',
+                         'kwh', 'kvarh', 'kvarhLead', 'kvah', 'powerFactor',
                          'isPfAutoCalculated', 'previousKwh', 'unitsConsumed',
                          'remarks', 'updatedAt'
                        ]);

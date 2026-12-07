@@ -57,6 +57,7 @@ data class CloudReading(
     val readingTimestamp: Long = 0L,
     val kwh: Double = 0.0,
     val kvarh: Double = 0.0,
+    val kvarhLead: Double = 0.0,
     val kvah: Double = 0.0,
     val powerFactor: Double = 0.0,
     @get:PropertyName("isPfAutoCalculated")

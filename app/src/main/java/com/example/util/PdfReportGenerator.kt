@@ -108,7 +108,7 @@ object PdfReportGenerator {
         val avgPf = if (readings.isNotEmpty()) readings.map { it.powerFactor }.average() else 0.0
         val latestReading = readings.firstOrNull()
 
-        val colX = floatArrayOf(30f, 52f, 130f, 195f, 255f, 315f, 375f, 425f, 485f)
+        val colX = floatArrayOf(30f, 54f, 152f, 224f, 304f, 386f, 456f)
 
         for (pageIndex in 0 until totalPages) {
             val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageIndex + 1).create()
@@ -185,19 +185,17 @@ object PdfReportGenerator {
             boldPaint.textSize = 8f
             canvas.drawText("#", colX[0] + 4f, currentY + 14f, boldPaint)
             canvas.drawText("Date & Time", colX[1], currentY + 14f, boldPaint)
-            canvas.drawText("kWh Reading", colX[2], currentY + 14f, boldPaint)
-            canvas.drawText("Diff Units", colX[3], currentY + 14f, boldPaint)
-            canvas.drawText("kVArh", colX[4], currentY + 14f, boldPaint)
+            canvas.drawText("kWh", colX[2], currentY + 14f, boldPaint)
+            canvas.drawText("kVArh (Lag)", colX[3], currentY + 14f, boldPaint)
+            canvas.drawText("kVArh (Lead)", colX[4], currentY + 14f, boldPaint)
             canvas.drawText("kVAh", colX[5], currentY + 14f, boldPaint)
-            canvas.drawText("PF", colX[6], currentY + 14f, boldPaint)
-            canvas.drawText("PF Status", colX[7], currentY + 14f, boldPaint)
-            canvas.drawText("Remarks", colX[8], currentY + 14f, boldPaint)
+            canvas.drawText("Remark", colX[6], currentY + 14f, boldPaint)
 
             currentY += 20f
             canvas.drawLine(30f, currentY, (pageWidth - 30).toFloat(), currentY, linePaint)
 
             // Draw Table Rows for this page
-            textPaint.textSize = 7.5f
+            textPaint.textSize = 7.8f
             val rowHeight = 19f
             val startIndex = pageIndex * rowsPerPage
             val endIndex = minOf(startIndex + rowsPerPage, readings.size)
@@ -212,28 +210,10 @@ object PdfReportGenerator {
                 canvas.drawText("${absoluteIndex + 1}", colX[0] + 4f, currentY + 13f, textPaint)
                 canvas.drawText("${item.readingDate} ${item.readingTime.take(5)}", colX[1], currentY + 13f, textPaint)
                 canvas.drawText(String.format(Locale.US, "%.1f", item.kwh), colX[2], currentY + 13f, boldPaint)
-
-                val diffStr = if (item.unitsConsumed != null) String.format(Locale.US, "+%.1f", item.unitsConsumed) else "-"
-                canvas.drawText(diffStr, colX[3], currentY + 13f, textPaint)
-
-                canvas.drawText(String.format(Locale.US, "%.1f", item.kvarh), colX[4], currentY + 13f, textPaint)
+                canvas.drawText(String.format(Locale.US, "%.1f", item.kvarh), colX[3], currentY + 13f, textPaint)
+                canvas.drawText(String.format(Locale.US, "%.1f", item.kvarhLead), colX[4], currentY + 13f, textPaint)
                 canvas.drawText(String.format(Locale.US, "%.1f", item.kvah), colX[5], currentY + 13f, textPaint)
-
-                val pfText = String.format(Locale.US, "%.3f", item.powerFactor)
-                val pfStatusPaint = when {
-                    item.powerFactor >= 0.95 -> greenPaint
-                    item.powerFactor >= 0.85 -> amberPaint
-                    else -> redPaint
-                }
-                canvas.drawText(pfText, colX[6], currentY + 13f, pfStatusPaint)
-
-                val statusLabel = when {
-                    item.powerFactor >= 0.95 -> "Good"
-                    item.powerFactor >= 0.85 -> "Fair"
-                    else -> "Penalty"
-                }
-                canvas.drawText(statusLabel, colX[7], currentY + 13f, pfStatusPaint)
-                canvas.drawText(item.remarks.take(16), colX[8], currentY + 13f, textPaint)
+                canvas.drawText(item.remarks.ifBlank { "-" }.take(22), colX[6], currentY + 13f, textPaint)
 
                 currentY += rowHeight
                 canvas.drawLine(30f, currentY, (pageWidth - 30).toFloat(), currentY, linePaint)

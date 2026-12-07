@@ -15,6 +15,8 @@ import com.example.data.repository.MeterRepository
 import com.example.util.AppBrandingConfig
 import com.example.util.AppBrandingManager
 import com.example.util.AppIconStyle
+import com.example.util.AppUpdateChecker
+import com.example.util.AppUpdateInfo
 import com.example.util.AppVisualTheme
 import com.example.util.BackupParsedData
 import com.example.util.BackupRestoreHelper
@@ -91,7 +93,9 @@ data class MeterUiState(
     val showBrandingDialog: Boolean = false,
     val sheetSyncConfig: GoogleSheetSyncConfig = GoogleSheetSyncConfig(),
     val showGoogleSheetSyncDialog: Boolean = false,
-    val isSheetSyncing: Boolean = false
+    val isSheetSyncing: Boolean = false,
+    val availableUpdate: AppUpdateInfo? = null,
+    val isCheckingUpdate: Boolean = false
 )
 
 class MeterViewModel(
@@ -340,6 +344,7 @@ class MeterViewModel(
                         timestamp = cr.readingTimestamp,
                         kwh = cr.kwh,
                         kvarh = cr.kvarh,
+                        kvarhLead = cr.kvarhLead,
                         kvah = cr.kvah,
                         powerFactor = cr.powerFactor,
                         isPfAutoCalculated = cr.isPfAutoCalculated,
@@ -349,6 +354,15 @@ class MeterViewModel(
                     )
                 )
                 newlySyncedFromColleague++
+            } else {
+                val existingLocal = allLocalReadings.find { lr ->
+                    lr.customerId == targetCustomer.id &&
+                        (lr.timestamp == cr.readingTimestamp ||
+                            (lr.readingDate == cr.readingDate && kotlin.math.abs(lr.kwh - cr.kwh) < 0.01))
+                }
+                if (existingLocal != null && kotlin.math.abs(existingLocal.kvarhLead - cr.kvarhLead) >= 0.01 && cr.kvarhLead > 0.0) {
+                    repository.updateReading(existingLocal.copy(kvarhLead = cr.kvarhLead))
+                }
             }
         }
 
@@ -698,9 +712,10 @@ class MeterViewModel(
 
                 if (duplicate != null) {
                     matchedLocalIds.add(duplicate.id)
-                    // Check if any value (kWh, kVArh, kVAh, PF, isPfAutoCalculated, remarks) was updated on the Google Sheet
+                    // Check if any value (kWh, kVArh Lag, kVArh Lead, kVAh, PF, isPfAutoCalculated, remarks) was updated on the Google Sheet
                     val hasChanged = kotlin.math.abs(duplicate.kwh - sheetReading.kwh) >= 0.01 ||
                         kotlin.math.abs(duplicate.kvarh - sheetReading.kvarh) >= 0.01 ||
+                        kotlin.math.abs(duplicate.kvarhLead - sheetReading.kvarhLead) >= 0.01 ||
                         kotlin.math.abs(duplicate.kvah - sheetReading.kvah) >= 0.01 ||
                         kotlin.math.abs(duplicate.powerFactor - sheetReading.powerFactor) >= 0.001 ||
                         duplicate.isPfAutoCalculated != sheetReading.isPfAutoCalculated ||
@@ -711,6 +726,7 @@ class MeterViewModel(
                             readingTime = sheetReading.readingTime,
                             kwh = sheetReading.kwh,
                             kvarh = sheetReading.kvarh,
+                            kvarhLead = sheetReading.kvarhLead,
                             kvah = sheetReading.kvah,
                             powerFactor = sheetReading.powerFactor,
                             isPfAutoCalculated = sheetReading.isPfAutoCalculated,
@@ -1320,6 +1336,7 @@ class MeterViewModel(
         timestamp: Long,
         kwh: Double,
         kvarh: Double,
+        kvarhLead: Double = 0.0,
         kvah: Double,
         powerFactor: Double,
         isPfAutoCalculated: Boolean,
@@ -1349,6 +1366,7 @@ class MeterViewModel(
                 timestamp = timestamp,
                 kwh = kwh,
                 kvarh = kvarh,
+                kvarhLead = kvarhLead,
                 kvah = kvah,
                 powerFactor = powerFactor,
                 isPfAutoCalculated = isPfAutoCalculated,
@@ -1634,6 +1652,58 @@ class MeterViewModel(
 
     fun resetDemoData() {
         clearAllCustomersAndReadings()
+    }
+
+    fun checkForAppUpdate(context: Context, isManual: Boolean = false) {
+        if (_uiState.value.isCheckingUpdate) return
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdate = true) }
+            val result = AppUpdateChecker.checkLatestRelease(
+                context = appContext,
+                includeDismissed = isManual
+            )
+            result.onSuccess { updateInfo ->
+                if (updateInfo != null) {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            availableUpdate = updateInfo
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            statusMessage = if (isManual) {
+                                "तुमचे अ‍ॅप आधीच लेटेस्ट व्हर्जनवर आहे! (App is up to date)"
+                            } else {
+                                it.statusMessage
+                            }
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isCheckingUpdate = false,
+                        statusMessage = if (isManual) {
+                            "अपडेट तपासताना त्रुटी: ${err.message ?: "इंटरनेट तपासा"}"
+                        } else {
+                            it.statusMessage
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissAvailableUpdate(context: Context, rememberDismissal: Boolean = true) {
+        val current = _uiState.value.availableUpdate
+        if (rememberDismissal && current != null) {
+            AppUpdateChecker.dismissReleaseTag(context.applicationContext, current.tagName)
+        }
+        _uiState.update { it.copy(availableUpdate = null) }
     }
 
     fun toggleSortOrder() {

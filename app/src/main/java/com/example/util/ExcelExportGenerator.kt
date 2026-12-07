@@ -68,30 +68,18 @@ object ExcelExportGenerator {
                 writer.append("\"Average Power Factor\",\"${String.format(Locale.US, "%.3f", avgPf)}\"\n")
                 writer.append("\"Average PF Status\",\"${PowerFactorCalculator.getPfRating(avgPf).labelEn}\"\n\n")
 
-                // Data Table Header
-                writer.append("\"S.No\",\"Reading Date\",\"Reading Time\",\"Meter No\",\"Current kWh\",\"Previous kWh\",\"Units Consumed (Diff)\",\"kVArh\",\"kVAh\",\"Power Factor (PF)\",\"PF Status\",\"Remarks (टिप्पणी)\"\n")
+                // Data Table Header (Updated columns: kWh, kVArh (Lag), kVArh (Lead), kVAh, Remark)
+                writer.append("\"S.No\",\"Reading Date\",\"Reading Time\",\"kWh\",\"kVArh (Lag)\",\"kVArh (Lead)\",\"kVAh\",\"Remark\"\n")
 
                 // Data Rows
                 for ((index, item) in readings.withIndex()) {
-                    val prevKwhStr = if (item.previousKwh != null) String.format(Locale.US, "%.2f", item.previousKwh) else "-"
-                    val diffStr = if (item.unitsConsumed != null) String.format(Locale.US, "%.2f", item.unitsConsumed) else "-"
-                    val pfStatus = when {
-                        item.powerFactor >= 0.95 -> "Good (Incentive)"
-                        item.powerFactor >= 0.85 -> "Fair (Normal)"
-                        else -> "Penalty (<0.85)"
-                    }
-
                     writer.append("${index + 1},")
                     writer.append("\"${escapeCsv(item.readingDate)}\",")
                     writer.append("\"${escapeCsv(item.readingTime)}\",")
-                    writer.append("\"${escapeCsv(customer.meterNumber)}\",")
                     writer.append("\"${String.format(Locale.US, "%.2f", item.kwh)}\",")
-                    writer.append("\"$prevKwhStr\",")
-                    writer.append("\"$diffStr\",")
                     writer.append("\"${String.format(Locale.US, "%.2f", item.kvarh)}\",")
+                    writer.append("\"${String.format(Locale.US, "%.2f", item.kvarhLead)}\",")
                     writer.append("\"${String.format(Locale.US, "%.2f", item.kvah)}\",")
-                    writer.append("\"${String.format(Locale.US, "%.3f", item.powerFactor)}\",")
-                    writer.append("\"$pfStatus\",")
                     writer.append("\"${escapeCsv(item.remarks)}\"\n")
                 }
 

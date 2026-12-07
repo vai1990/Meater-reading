@@ -55,13 +55,11 @@ object ExcelBackupRestoreHelper {
                     "\"Sanctioned Load\"," +
                     "\"Reading Date\"," +
                     "\"Reading Time\"," +
-                    "\"Current kWh\"," +
-                    "\"Previous kWh\"," +
-                    "\"Units Consumed\"," +
-                    "\"kVArh\"," +
+                    "\"kWh\"," +
+                    "\"kVArh (Lag)\"," +
+                    "\"kVArh (Lead)\"," +
                     "\"kVAh\"," +
-                    "\"Power Factor\"," +
-                    "\"Remarks\"\n"
+                    "\"Remark\"\n"
                 )
 
                 // Group readings strictly by customerId
@@ -80,12 +78,9 @@ object ExcelBackupRestoreHelper {
                         writer.append("\"${escapeCsv(cust.phoneNumber)}\",")
                         writer.append("\"${escapeCsv(cust.connectionType)}\",")
                         writer.append("\"${escapeCsv(cust.sanctionedLoad)}\",")
-                        writer.append("\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\n")
+                        writer.append("\"\",\"\",\"\",\"\",\"\",\"\",\"\"\n")
                     } else {
                         for (r in custList) {
-                            val prevStr = if (r.previousKwh != null) String.format(Locale.US, "%.2f", r.previousKwh) else ""
-                            val diffStr = if (r.unitsConsumed != null) String.format(Locale.US, "%.2f", r.unitsConsumed) else ""
-
                             writer.append("\"${cust.id}\",")
                             writer.append("\"${escapeCsv(cust.name)}\",")
                             writer.append("\"${escapeCsv(cust.address)}\",")
@@ -97,11 +92,9 @@ object ExcelBackupRestoreHelper {
                             writer.append("\"${escapeCsv(r.readingDate)}\",")
                             writer.append("\"${escapeCsv(r.readingTime)}\",")
                             writer.append("\"${String.format(Locale.US, "%.2f", r.kwh)}\",")
-                            writer.append("\"$prevStr\",")
-                            writer.append("\"$diffStr\",")
                             writer.append("\"${String.format(Locale.US, "%.2f", r.kvarh)}\",")
+                            writer.append("\"${String.format(Locale.US, "%.2f", r.kvarhLead)}\",")
                             writer.append("\"${String.format(Locale.US, "%.2f", r.kvah)}\",")
-                            writer.append("\"${String.format(Locale.US, "%.3f", r.powerFactor)}\",")
                             writer.append("\"${escapeCsv(r.remarks)}\"\n")
                         }
                     }
@@ -176,10 +169,11 @@ object ExcelBackupRestoreHelper {
         val colKwh = getCol("current kwh", "kwh")
         val colPrevKwh = getCol("previous kwh", "prev kwh")
         val colUnits = getCol("units consumed", "diff", "units")
-        val colKvarh = getCol("kvarh")
+        val colKvarh = getCol("kvarh (lag)", "kvarh lag", "kvarh_lag", "kvarh")
+        val colKvarhLead = getCol("kvarh (lead)", "kvarh lead", "kvarh_lead", "lead")
         val colKvah = getCol("kvah")
         val colPf = getCol("power factor", "pf")
-        val colRemarks = getCol("remarks", "टिप्पणी")
+        val colRemarks = getCol("remark", "remarks", "टिप्पणी")
 
         // Group strictly by customer identity (ID + Name, or Name + MeterNo) so different customers never mix
         val customerMap = LinkedHashMap<String, Customer>()
@@ -240,6 +234,7 @@ object ExcelBackupRestoreHelper {
                 val prevKwh = cell(colPrevKwh).toDoubleOrNull()
                 val unitsConsumed = cell(colUnits).toDoubleOrNull()
                 val kvarh = cell(colKvarh).toDoubleOrNull() ?: 0.0
+                val kvarhLead = cell(colKvarhLead).toDoubleOrNull() ?: 0.0
                 val kvah = cell(colKvah).toDoubleOrNull() ?: kwh
                 val rawPf = cell(colPf).toDoubleOrNull()
                 val pf = if (rawPf != null && rawPf > 0) rawPf else PowerFactorCalculator.calculatePf(kwh, kvah)
@@ -256,6 +251,7 @@ object ExcelBackupRestoreHelper {
                         timestamp = parseDateToMillis(validDateStr),
                         kwh = kwh,
                         kvarh = kvarh,
+                        kvarhLead = kvarhLead,
                         kvah = kvah,
                         powerFactor = pf,
                         isPfAutoCalculated = (rawPf == null || rawPf <= 0),
@@ -304,7 +300,7 @@ object ExcelBackupRestoreHelper {
                 }
             }
 
-            if (tokens.any { it.contains("Reading Date", ignoreCase = true) && tokens.any { t -> t.contains("Current kWh", ignoreCase = true) } }) {
+            if (tokens.any { it.contains("Reading Date", ignoreCase = true) } && tokens.any { t -> t.contains("kWh", ignoreCase = true) }) {
                 dataTableStartIndex = i
             }
         }
@@ -334,10 +330,11 @@ object ExcelBackupRestoreHelper {
             val colKwh = getCol("current kwh", "kwh")
             val colPrevKwh = getCol("previous kwh", "prev")
             val colUnits = getCol("units consumed", "diff")
-            val colKvarh = getCol("kvarh")
+            val colKvarh = getCol("kvarh (lag)", "kvarh lag", "kvarh_lag", "kvarh")
+            val colKvarhLead = getCol("kvarh (lead)", "kvarh lead", "kvarh_lead", "lead")
             val colKvah = getCol("kvah")
             val colPf = getCol("power factor", "pf")
-            val colRemarks = getCol("remarks")
+            val colRemarks = getCol("remark", "remarks")
 
             for (i in (dataTableStartIndex + 1) until lines.size) {
                 val tokens = parseCsvLine(lines[i])
@@ -353,6 +350,7 @@ object ExcelBackupRestoreHelper {
                     val prevKwh = cell(colPrevKwh).toDoubleOrNull()
                     val units = cell(colUnits).toDoubleOrNull()
                     val kvarh = cell(colKvarh).toDoubleOrNull() ?: 0.0
+                    val kvarhLead = cell(colKvarhLead).toDoubleOrNull() ?: 0.0
                     val kvah = cell(colKvah).toDoubleOrNull() ?: kwh
                     val pf = cell(colPf).toDoubleOrNull() ?: PowerFactorCalculator.calculatePf(kwh, kvah)
                     val remarks = cell(colRemarks)
@@ -366,6 +364,7 @@ object ExcelBackupRestoreHelper {
                             timestamp = parseDateToMillis(dateStr),
                             kwh = kwh,
                             kvarh = kvarh,
+                            kvarhLead = kvarhLead,
                             kvah = kvah,
                             powerFactor = pf,
                             isPfAutoCalculated = true,

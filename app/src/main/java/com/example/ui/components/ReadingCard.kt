@@ -253,140 +253,58 @@ fun ReadingCard(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Grid: kVArh, kVAh, and Power Factor Pill
+                // Grid: kVArh (Lag), kVArh (Lead), and kVAh
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SecondaryParamBox(
-                        label = "kVArh (Reactive)",
+                        label = "kVArh (Lag)",
                         value = String.format(Locale.US, "%.1f", reading.kvarh),
                         accentColor = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.weight(1f)
                     )
 
                     SecondaryParamBox(
-                        label = "kVAh (Apparent)",
+                        label = "kVArh (Lead)",
+                        value = String.format(Locale.US, "%.1f", reading.kvarhLead),
+                        accentColor = Color(0xFF0EA5E9),
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    SecondaryParamBox(
+                        label = "kVAh",
                         value = String.format(Locale.US, "%.1f", reading.kvah),
                         accentColor = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.weight(1f)
                     )
-
-                    // Power Factor Pill
-                    Box(
-                        modifier = Modifier
-                            .weight(1.25f)
-                            .background(
-                                color = rating.color.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = rating.color.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .padding(horizontal = 9.dp, vertical = 7.dp)
-                    ) {
-                        Column {
-                            Text(
-                                text = if (reading.isPfAutoCalculated) "Auto PF (kWh/kVAh)" else "Power Factor (PF)",
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = String.format(Locale.US, "%.3f", reading.powerFactor),
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = rating.color
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (reading.powerFactor >= 0.95) "Good" else if (reading.powerFactor >= 0.85) "Fair" else "Low!",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = rating.color
-                                )
-                            }
-                        }
-                    }
                 }
 
-                // Quick kVAr requirement indicator for this reading
-                if (reading.powerFactor < 0.99) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val units = reading.unitsConsumed ?: 200.0
-                    val dailyKvar = PowerFactorCalculator.calculateRequiredKvarFromDailyReading(
-                        kwhConsumed = units,
-                        kvarhConsumed = reading.kvarh,
-                        operationalHours = 12.0,
-                        targetPf = 0.99
+                // Remark Row (Always clearly visible)
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${if (isHindi) "शेरा (Remark): " else "Remark: "}${reading.remarks.ifBlank { "-" }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (reading.remarks.isNotBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline,
+                        fontSize = 12.sp,
+                        maxLines = if (isExpanded) 4 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f))
-                            .clickable { onCalculateKvar() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Bolt,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "आवश्यक kVAr (0.99 PF साठी): ~${String.format(Locale.US, "%.1f", dailyKvar.requiredKvar)} kVAr",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Text(
-                            text = "कॅल्क्युलेटर \u2192",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
-                // Remarks / Sheet PF note if present
-                if (reading.remarks.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${if (isHindi) "शेरा (Remark): " else "Remark: "}${reading.remarks}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            maxLines = if (isExpanded) 4 else 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
 
                 // Expandable Interactive Flow Drawer (shows previous kWh, formula, and quick actions)

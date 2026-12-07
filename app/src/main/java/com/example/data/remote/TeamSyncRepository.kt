@@ -297,6 +297,7 @@ class TeamSyncRepository(
         val memberUids = (workspace.memberUids + uid).distinct().take(10)
         val safeKwh = if (reading.kwh > 0.0) reading.kwh else 0.01
         val safeKvarh = if (reading.kvarh >= 0.0) reading.kvarh else 0.0
+        val safeKvarhLead = if (reading.kvarhLead >= 0.0) reading.kvarhLead else 0.0
         val safeKvah = if (reading.kvah > 0.0) reading.kvah else safeKwh
         val safePf = reading.powerFactor.coerceIn(0.0, 1.0)
         val safePrevKwh = (reading.previousKwh ?: 0.0).coerceAtLeast(0.0)
@@ -315,6 +316,7 @@ class TeamSyncRepository(
             readingTimestamp = reading.timestamp.coerceAtLeast(0L),
             kwh = safeKwh,
             kvarh = safeKvarh,
+            kvarhLead = safeKvarhLead,
             kvah = safeKvah,
             powerFactor = safePf,
             isPfAutoCalculated = reading.isPfAutoCalculated,
@@ -337,6 +339,7 @@ class TeamSyncRepository(
                         "readingTimestamp" to cloudReading.readingTimestamp,
                         "kwh" to cloudReading.kwh,
                         "kvarh" to cloudReading.kvarh,
+                        "kvarhLead" to cloudReading.kvarhLead,
                         "kvah" to cloudReading.kvah,
                         "powerFactor" to cloudReading.powerFactor,
                         "isPfAutoCalculated" to cloudReading.isPfAutoCalculated,

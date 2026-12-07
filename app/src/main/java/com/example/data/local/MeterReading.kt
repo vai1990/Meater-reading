@@ -29,6 +29,7 @@ data class MeterReading(
     val timestamp: Long,
     val kwh: Double,
     val kvarh: Double,
+    val kvarhLead: Double = 0.0,
     val kvah: Double,
     val powerFactor: Double,
     val isPfAutoCalculated: Boolean = true,

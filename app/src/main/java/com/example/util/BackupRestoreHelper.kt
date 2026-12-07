@@ -69,6 +69,7 @@ object BackupRestoreHelper {
                 put("timestamp", r.timestamp)
                 put("kwh", r.kwh)
                 put("kvarh", r.kvarh)
+                put("kvarhLead", r.kvarhLead)
                 put("kvah", r.kvah)
                 put("powerFactor", r.powerFactor)
                 put("isPfAutoCalculated", r.isPfAutoCalculated)
@@ -159,6 +160,7 @@ object BackupRestoreHelper {
                     timestamp = obj.getLong("timestamp"),
                     kwh = obj.getDouble("kwh"),
                     kvarh = obj.getDouble("kvarh"),
+                    kvarhLead = obj.optDouble("kvarhLead", 0.0),
                     kvah = obj.getDouble("kvah"),
                     powerFactor = obj.getDouble("powerFactor"),
                     isPfAutoCalculated = obj.optBoolean("isPfAutoCalculated", true),

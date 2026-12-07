@@ -71,7 +71,8 @@ fun AddReadingDialog(
         time: String,
         timestamp: Long,
         kwh: Double,
-        kvarh: Double,
+        kvarhLag: Double,
+        kvarhLead: Double,
         kvah: Double,
         pf: Double,
         isAutoPf: Boolean,
@@ -87,6 +88,7 @@ fun AddReadingDialog(
     var timeText by remember { mutableStateOf(readingToEdit?.readingTime ?: defaultTime) }
     var kwhText by remember { mutableStateOf(readingToEdit?.kwh?.toString() ?: "") }
     var kvarhText by remember { mutableStateOf(readingToEdit?.kvarh?.toString() ?: "") }
+    var kvarhLeadText by remember { mutableStateOf(readingToEdit?.kvarhLead?.toString() ?: "") }
     var kvahText by remember { mutableStateOf(readingToEdit?.kvah?.toString() ?: "") }
     var manualPfText by remember { mutableStateOf(readingToEdit?.powerFactor?.toString() ?: "0.95") }
     var isAutoPf by remember { mutableStateOf(readingToEdit?.isPfAutoCalculated ?: true) }
@@ -289,18 +291,34 @@ fun AddReadingDialog(
                     )
                 }
 
-                // kVArh (Reactive Energy) input
-                OutlinedTextField(
-                    value = kvarhText,
-                    onValueChange = { kvarhText = it },
-                    label = { Text(if (isHindi) "रिएक्टिव ऊर्जा (kVArh Reactive) *" else "Reactive Energy (kVArh) *") },
-                    placeholder = { Text("उदा. 3580.0") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("reading_kvarh_input"),
-                    singleLine = true
-                )
+                // kVArh (Lag) & kVArh (Lead) inputs
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = kvarhText,
+                        onValueChange = { kvarhText = it },
+                        label = { Text("kVArh (Lag) *") },
+                        placeholder = { Text("3580.0") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("reading_kvarh_input"),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = kvarhLeadText,
+                        onValueChange = { kvarhLeadText = it },
+                        label = { Text("kVArh (Lead)") },
+                        placeholder = { Text("0.0") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("reading_kvarh_lead_input"),
+                        singleLine = true
+                    )
+                }
 
                 // kVAh (Apparent Energy) input
                 OutlinedTextField(
@@ -412,6 +430,7 @@ fun AddReadingDialog(
 
                     val kwhVal = kwhText.toDoubleOrNull()
                     val kvarhVal = kvarhText.toDoubleOrNull() ?: 0.0
+                    val kvarhLeadVal = (kvarhLeadText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
                     val kvahVal = kvahText.toDoubleOrNull() ?: (if (kwhVal != null && kvarhVal > 0) PowerFactorCalculator.calculateKvahFromKvarh(kwhVal, kvarhVal) else 0.0)
 
                     if (kwhVal == null || kwhVal <= 0.0) {
@@ -431,6 +450,7 @@ fun AddReadingDialog(
                         System.currentTimeMillis(),
                         kwhVal,
                         kvarhVal,
+                        kvarhLeadVal,
                         kvahVal,
                         finalPf,
                         isAutoPf,
